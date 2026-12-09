@@ -292,13 +292,13 @@
           </div>
 
           <!-- Test TTS -->
-          <div class="flex items-center justify-between gap-2 pt-1">
+          <div class="space-y-1.5 pt-1">
             <button type="button" onclick="testTtsVoice()"
-              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 active:scale-95 transition">
               <span>🔊</span>
               <span>Nghe thử giọng hiện tại</span>
             </button>
-            <span id="ttsVoiceInfo" class="text-[11px] text-slate-400 truncate max-w-[180px]"></span>
+            <p id="ttsVoiceInfo" class="text-[11px] text-slate-500 min-h-[16px]"></p>
           </div>
 
           <!-- Save Button -->
@@ -623,7 +623,7 @@ Quy tắc bắt buộc:
     }
 
     function pickJapaneseVoice(personaId) {
-      const voices = cachedVoices.length ? cachedVoices : loadVoices();
+      const voices = loadVoices();
       const jaVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
       if (!jaVoices.length) return null;
 
@@ -669,103 +669,112 @@ Quy tắc bắt buộc:
      * @param {object} opts { msgId?: string, isAutoplay?: boolean }
      */
     function speakJapanese(text, rate = state.settings.speechRate, persona = state.session.persona, opts = {}) {
-      const { msgId = null, isAutoplay = false } = opts;
-      if (!text || !('speechSynthesis' in window)) return;
+      const { msgId = null, isAutoplay = false, onStatus = null } = opts;
+      if (!text || !('speechSynthesis' in window)) {
+        if (onStatus) onStatus('Trình duyệt không hỗ trợ speechSynthesis.');
+        return;
+      }
 
       clearTimeout(activeUtteranceTimer);
       const synth = window.speechSynthesis;
-      const wasBusy = synth.speaking || synth.pending;
-      if (wasBusy) {
+      if (synth.speaking || synth.pending) {
         synth.cancel();
       }
 
-      const startSpeak = () => {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'ja-JP';
-        utter.rate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
-        const voice = pickJapaneseVoice(persona);
-        if (voice) utter.voice = voice;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ja-JP';
+      utter.rate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+      const voice = pickJapaneseVoice(persona);
+      if (voice) utter.voice = voice;
 
-        let started = false;
-        let blockCheckTimer = null;
+      let started = false;
+      let blockCheckTimer = null;
 
-        if (msgId) {
-          state.speakingId = msgId;
-          if (!isAutoplay) {
-            delete state.autoplayBlockedMap[msgId];
-          }
-          renderMessagesOnly();
+      if (msgId) {
+        state.speakingId = msgId;
+        if (!isAutoplay) {
+          delete state.autoplayBlockedMap[msgId];
         }
+        renderMessagesOnly();
+      }
 
-        if (isAutoplay && msgId) {
-          blockCheckTimer = setTimeout(() => {
-            if (!started) {
-              state.autoplayBlockedMap[msgId] = true;
-              if (state.speakingId === msgId) state.speakingId = null;
-              renderMessagesOnly();
-            }
-          }, 950);
-        }
-
-        utter.onstart = () => {
-          started = true;
-          clearTimeout(blockCheckTimer);
-          if (msgId) {
-            delete state.autoplayBlockedMap[msgId];
-            state.speakingId = msgId;
-            renderMessagesOnly();
-          }
-        };
-
-        utter.onend = () => {
-          clearTimeout(blockCheckTimer);
-          if (msgId && state.speakingId === msgId) {
-            state.speakingId = null;
-            renderMessagesOnly();
-          }
-        };
-
-        utter.onerror = (ev) => {
-          clearTimeout(blockCheckTimer);
-          if (msgId) {
-            if (isAutoplay && (ev.error === 'not-allowed' || !started)) {
-              state.autoplayBlockedMap[msgId] = true;
-            }
+      if (isAutoplay && msgId) {
+        blockCheckTimer = setTimeout(() => {
+          if (!started) {
+            state.autoplayBlockedMap[msgId] = true;
             if (state.speakingId === msgId) state.speakingId = null;
             renderMessagesOnly();
           }
-        };
+        }, 950);
+      }
 
-        try {
-          synth.resume();
-          synth.speak(utter);
-        } catch (err) {
-          clearTimeout(blockCheckTimer);
-          if (msgId && isAutoplay) {
-            state.autoplayBlockedMap[msgId] = true;
-            state.speakingId = null;
-            renderMessagesOnly();
-          }
+      utter.onstart = () => {
+        started = true;
+        ttsUnlocked = true;
+        clearTimeout(blockCheckTimer);
+        if (onStatus) onStatus(`Đang đọc (${voice ? voice.name : 'mặc định ja-JP'})...`);
+        if (msgId) {
+          delete state.autoplayBlockedMap[msgId];
+          state.speakingId = msgId;
+          renderMessagesOnly();
         }
       };
 
-      // Delay nhẹ khi vừa cancel() để tránh lỗi WebKit nuốt utterance mới
-      if (wasBusy) {
-        activeUtteranceTimer = setTimeout(startSpeak, 50);
-      } else {
-        startSpeak();
+      utter.onend = () => {
+        clearTimeout(blockCheckTimer);
+        if (onStatus) onStatus(`Đã phát xong (${voice ? voice.name : 'mặc định ja-JP'}).`);
+        if (msgId && state.speakingId === msgId) {
+          state.speakingId = null;
+          renderMessagesOnly();
+        }
+      };
+
+      utter.onerror = (ev) => {
+        clearTimeout(blockCheckTimer);
+        if (onStatus) onStatus(`Không phát được (${ev.error || 'blocked'}). Hãy kiểm tra công tắc im lặng trên iPhone.`);
+        if (msgId) {
+          if (isAutoplay && (ev.error === 'not-allowed' || !started)) {
+            state.autoplayBlockedMap[msgId] = true;
+          }
+          if (state.speakingId === msgId) state.speakingId = null;
+          renderMessagesOnly();
+        }
+      };
+
+      try {
+        synth.resume();
+        synth.speak(utter);
+      } catch (err) {
+        clearTimeout(blockCheckTimer);
+        if (onStatus) onStatus(`Lỗi phát âm thanh: ${err.message || err}`);
+        if (msgId && isAutoplay) {
+          state.autoplayBlockedMap[msgId] = true;
+          state.speakingId = null;
+          renderMessagesOnly();
+        }
       }
     }
 
     function testTtsVoice() {
-      unlockSpeechSynthesis();
+      const infoEl = document.getElementById('ttsVoiceInfo');
+      if (!('speechSynthesis' in window)) {
+        infoEl.textContent = 'Trình duyệt này không hỗ trợ speechSynthesis (nên mở bằng Safari/Chrome).';
+        return;
+      }
       const p = state.session.persona;
       const sample = p === 'shun'
         ? 'こんにちは！シュンです。今日も楽しく日本語を話しましょうね。'
         : 'やっほー、レイラだよ。今日はどんな一日だったかな？';
-      speakJapanese(sample, state.settingsDraftSpeed, p);
+      const jaCount = loadVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja')).length;
       const v = pickJapaneseVoice(p);
-      document.getElementById('ttsVoiceInfo').textContent = v ? `Giọng: ${v.name}` : 'Chưa thấy giọng ja-JP';
+      infoEl.textContent = v
+        ? `Đang gọi: ${v.name} (tìm thấy ${jaCount} giọng ja)...`
+        : 'Đang gọi giọng hệ thống ja-JP (nhớ tắt gạt Im lặng trên iPhone)...';
+      speakJapanese(sample, state.settingsDraftSpeed, p, {
+        onStatus: (msg) => {
+          infoEl.textContent = msg;
+        }
+      });
     }
 
     // =========================================================================
