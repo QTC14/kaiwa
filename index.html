@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f8fafc" />
+  <title>Kaiwa Reflex — Luyện Phản Xạ Tiếng Nhật</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Hiragino Sans"', '"Noto Sans JP"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      height: 100%;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-shell {
+      height: 100dvh;
+      padding-top: var(--safe-top);
+    }
+    .bottom-safe {
+      padding-bottom: calc(0.75rem + var(--safe-bottom));
+    }
+    .no-touch-callout {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(1); opacity: 0.55; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .mic-pulse::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: pulse-ring 1.25s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+      z-index: -1;
+    }
+    @keyframes eq-bar {
+      0%, 100% { height: 6px; }
+      50% { height: 16px; }
+    }
+    .eq-1 { animation: eq-bar 0.7s ease-in-out infinite 0s; }
+    .eq-2 { animation: eq-bar 0.7s ease-in-out infinite 0.15s; }
+    .eq-3 { animation: eq-bar 0.7s ease-in-out infinite 0.3s; }
+    .blur-masked {
+      filter: blur(6px);
+      user-select: none;
+      -webkit-user-select: none;
+      transition: filter 0.2s ease;
+    }
+    /* Custom thin scrollbar */
+    .chat-scroll::-webkit-scrollbar { width: 4px; }
+    .chat-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased flex justify-center">
+  <div id="app" class="app-shell w-full max-w-lg bg-slate-50 flex flex-col relative shadow-xl overflow-hidden border-x border-slate-200/70">
+
+    <!-- ================= HEADER ================= -->
+    <header class="shrink-0 bg-white/95 backdrop-blur border-b border-slate-200/80 px-3 py-2.5 z-20">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Persona Switcher -->
+        <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60" role="group" aria-label="Chọn nhân vật">
+          <button id="btnPersonaShun" onclick="handleSwitchPersona('shun')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <span>Shun</span>
+            <span class="text-[10px] opacity-75 font-medium">N4–N3</span>
+          </button>
+          <button id="btnPersonaLayla" onclick="handleSwitchPersona('layla')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span>Layla</span>
+            <span class="text-[10px] opacity-75 font-medium">N3–N2</span>
+          </button>
+        </div>
+
+        <!-- Action Icons -->
+        <div class="flex items-center gap-1.5">
+          <button onclick="handleNewChat()" title="Hội thoại mới"
+            class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1 text-xs font-medium">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="hidden sm:inline">Mới</span>
+          </button>
+
+          <button onclick="openPhrasebook()" title="Sổ tay câu hay"
+            class="relative p-2 rounded-xl text-slate-600 hover:bg-amber-50 hover:text-amber-600 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+            </svg>
+            <span id="phrasebookBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <button onclick="openSettings()" title="Cài đặt"
+            class="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span id="apiKeyWarnDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= MAIN VIEWPORT ================= -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto chat-scroll px-3.5 py-4 space-y-4">
+      <!-- Rendered dynamically by renderMainView() -->
+    </main>
+
+    <!-- ================= STATUS / ERROR TOAST ================= -->
+    <div id="statusBanner" class="hidden shrink-0 px-3.5 pb-1.5 z-20">
+      <!-- Dynamic status/error pill -->
+    </div>
+
+    <!-- ================= HINT POPUP ("CỨU NÃO") ================= -->
+    <div id="hintPopup" class="hidden absolute left-3 right-3 bottom-24 z-30 bg-white rounded-2xl shadow-2xl border border-indigo-100 p-3.5 transition-all">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-1.5">
+          <span class="text-base">💡</span>
+          <h3 class="text-xs font-bold uppercase tracking-wide text-indigo-700">Cứu não — Gợi ý trả lời</h3>
+        </div>
+        <button onclick="toggleHintPopup(false)" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="hintList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+    </div>
+
+    <!-- ================= BOTTOM CONTROLS ================= -->
+    <footer id="bottomControls" class="shrink-0 bg-white/95 backdrop-blur border-t border-slate-200/80 px-4 pt-2.5 bottom-safe z-20">
+      <!-- Idle / Ready State -->
+      <div id="controlsIdle" class="flex items-center justify-between gap-3">
+        <!-- Hint Button -->
+        <button id="btnHint" onclick="toggleHintPopup()"
+          class="flex-1 max-w-[104px] py-2.5 px-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 text-xs font-semibold flex flex-col items-center gap-0.5 active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none">
+          <span class="text-base leading-none">💡</span>
+          <span>Cứu não</span>
+        </button>
+
+        <!-- Center Mic Button (Tap <400ms OR Hold >=400ms) -->
+        <div class="relative flex flex-col items-center">
+          <button id="btnMainMic"
+            class="no-touch-callout relative w-16 h-16 rounded-full bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center active:scale-95 transition disabled:opacity-40 disabled:pointer-events-none"
+            aria-label="Thu âm trả lời">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          </button>
+          <span id="micHintLabel" class="text-[10px] text-slate-400 font-medium mt-1">Chạm hoặc giữ để nói</span>
+        </div>
+
+        <!-- Quick Speed / Subtitle Toggle -->
+        <button id="btnQuickSpeed" onclick="cycleSpeechRate()"
+          class="flex-1 max-w-[104px] py-2.5 px-3 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex flex-col items-center gap-0.5 active:scale-95 transition">
+          <span id="quickSpeedValue" class="text-sm font-bold text-indigo-600 leading-none">1.0x</span>
+          <span>Tốc độ đọc</span>
+        </button>
+      </div>
+
+      <!-- Recording State: Push-to-talk (Hold) -->
+      <div id="controlsHolding" class="hidden flex items-center justify-between gap-3 py-1">
+        <div id="slideCancelZone" class="flex-1 py-3 px-3 rounded-2xl bg-slate-100 text-slate-500 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+          <span>←</span>
+          <span id="slideCancelText">Trượt trái để Hủy</span>
+        </div>
+
+        <div class="relative flex flex-col items-center">
+          <div class="mic-pulse relative w-16 h-16 rounded-full bg-rose-500 text-rose-500 shadow-lg flex flex-col items-center justify-center">
+            <span id="holdTimer" class="text-white text-xs font-bold tabular-nums">00:00</span>
+          </div>
+          <span class="text-[10px] text-rose-600 font-semibold mt-1">Thả tay để gửi</span>
+        </div>
+
+        <div class="flex-1 text-right text-[11px] text-slate-400 font-medium pr-1">
+          Đang thu<br/>(Giữ)
+        </div>
+      </div>
+
+      <!-- Recording State: Locked (Tap-to-record) -->
+      <div id="controlsLocked" class="hidden flex items-center justify-between gap-3 py-1">
+        <button onclick="cancelMainRecording()"
+          class="flex-1 max-w-[104px] py-3 px-3 rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-bold active:scale-95 transition">
+          Hủy bỏ
+        </button>
+
+        <div class="flex flex-col items-center">
+          <div class="flex items-center gap-2 px-4 py-2.5 rounded-full bg-rose-50 border border-rose-200">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+            <span id="lockedTimer" class="text-sm font-bold text-rose-700 tabular-nums">00:00</span>
+          </div>
+          <span class="text-[10px] text-slate-400 mt-1">Đang thu âm...</span>
+        </div>
+
+        <button onclick="stopAndSendMainRecording()"
+          class="flex-1 max-w-[104px] py-3 px-3 rounded-2xl bg-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-600/25 active:scale-95 transition">
+          Gửi ngay ↑
+        </button>
+      </div>
+    </footer>
+
+    <!-- ================= SETTINGS MODAL ================= -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto bottom-safe">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-bold text-slate-900">Cài đặt</h2>
+          <button onclick="closeSettings()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Gemini API Key -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Gemini API Key</label>
+            <div class="relative flex items-center">
+              <input id="inputApiKey" type="password" autocomplete="off" spellcheck="false"
+                placeholder="AQ... hoặc AIzaSy..."
+                class="w-full pr-16 pl-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <button type="button" onclick="toggleApiKeyVisibility()" id="btnToggleKeyVis"
+                class="absolute right-2 px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+                Hiện
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Lưu cục bộ trong <code class="bg-slate-100 px-1 rounded">localStorage</code> trên máy bạn, gọi thẳng tới Google Gemini API.</p>
+          </div>
+
+          <!-- Model ID -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Model Gemini</label>
+            <input id="inputModelId" type="text" autocomplete="off" spellcheck="false"
+              placeholder="gemini-3.5-flash-lite"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex flex-wrap gap-1.5 mt-1.5">
+              <button type="button" onclick="document.getElementById('inputModelId').value='gemini-3.5-flash-lite'"
+                class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700">gemini-3.5-flash-lite</button>
+              <button type="button" onclick="document.getElementById('inputModelId').value='gemini-3.5-flash'"
+                class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700">gemini-3.5-flash</button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Tự đặt thinking tối thiểu (<code class="bg-slate-100 px-1 rounded">thinkingLevel: minimal</code>) để giảm độ trễ khi luyện phản xạ.</p>
+          </div>
+
+          <!-- Speech Speed -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Tốc độ giọng đọc chuẩn</label>
+            <div class="grid grid-cols-3 gap-2" id="speedOptions">
+              <button type="button" data-rate="0.75" onclick="selectSettingsSpeed(0.75)"
+                class="speed-opt py-2 rounded-xl border text-xs font-semibold transition">0.75x (Chậm)</button>
+              <button type="button" data-rate="1" onclick="selectSettingsSpeed(1.0)"
+                class="speed-opt py-2 rounded-xl border text-xs font-semibold transition">1.0x (Chuẩn)</button>
+              <button type="button" data-rate="1.15" onclick="selectSettingsSpeed(1.15)"
+                class="speed-opt py-2 rounded-xl border text-xs font-semibold transition">1.15x (Nhanh)</button>
+            </div>
+          </div>
+
+          <!-- Hide Subtitle Default -->
+          <div class="flex items-center justify-between gap-3 py-2 px-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Ẩn phụ đề mặc định (Ép luyện nghe)</p>
+              <p class="text-[11px] text-slate-500">Làm mờ chữ Nhật & bản dịch của AI, chạm vào để hiện khi cần.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="inputHideSub" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
+          <!-- Test TTS -->
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="testTtsVoice()"
+              class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+              <span>🔊</span>
+              <span>Nghe thử giọng hiện tại</span>
+            </button>
+            <span id="ttsVoiceInfo" class="text-[11px] text-slate-400 truncate max-w-[180px]"></span>
+          </div>
+
+          <!-- Save Button -->
+          <button type="button" onclick="saveSettings()"
+            class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
+            Lưu cài đặt
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PHRASEBOOK DRAWER ================= -->
+    <div id="phrasebookDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex justify-end">
+      <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0" style="padding-top: calc(0.875rem + var(--safe-top));">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⭐</span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Sổ tay câu hay</h2>
+              <p class="text-[11px] text-slate-500">Các cách nói tự nhiên bạn đã lưu</p>
+            </div>
+          </div>
+          <button onclick="closePhrasebook()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div id="phrasebookList" class="flex-1 overflow-y-auto p-4 space-y-3 bottom-safe"></div>
+      </div>
+    </div>
+
+    <!-- ================= CONFIRM MODAL ================= -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+        <h3 id="confirmTitle" class="text-sm font-bold text-slate-900 mb-1.5">Xác nhận</h3>
+        <p id="confirmBody" class="text-xs text-slate-600 leading-relaxed mb-4"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button onclick="closeConfirm(false)" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+          <button onclick="closeConfirm(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">Đồng ý</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, PERSONAS, TOPICS & GEMINI SCHEMAS
+    // =========================================================================
+    const STORAGE_KEYS = {
+      API_KEY: 'kaiwa_api_key',
+      MODEL: 'kaiwa_model',
+      SETTINGS: 'kaiwa_settings',
+      SESSION: 'kaiwa_session',
+      PHRASEBOOK: 'kaiwa_phrasebook',
+    };
+
+    const TOPICS = [
+      { id: 'morning', ja: '朝ルーティン', vi: 'Thói quen buổi sáng', emoji: '☀️' },
+      { id: 'weekend', ja: '週末の過ごし方', vi: 'Cuối tuần', emoji: '🌿' },
+      { id: 'obsession', ja: '最近ハマってること', vi: 'Dạo này đang mê gì', emoji: '🎧' },
+      { id: 'food', ja: 'ご飯・料理', vi: 'Đồ ăn / Nấu nướng', emoji: '🍜' },
+      { id: 'annoyance', ja: 'ちょっと面倒くさいこと', vi: 'Chuyện vặt thấy phiền', emoji: '😮‍💨' },
+      { id: 'free', ja: 'フリートーク', vi: 'Nói chuyện tự do', emoji: '💬' },
+    ];
+
+    const PERSONAS = {
+      shun: {
+        id: 'shun',
+        name: 'Shun',
+        level: 'N4–N3',
+        gender: 'male',
+        badgeClass: 'bg-indigo-100 text-indigo-700',
+        desc: 'Thân thiện, rõ ràng, hay thả aizuchi khích lệ (へえ、そうなんだ / なるほどね) và hỏi nối tiếp nhẹ nhàng.',
+        systemPrompt: `Bạn là Shun, một người bạn Nhật Bản nam tính cách thân thiện, ấm áp, nói chuyện trình độ N4–N3 để giúp người học luyện phản xạ kaiwa tiếng Nhật tự nhiên.
+Phong cách nói của Shun:
+- Dùng câu chữ rõ ràng, dễ nghe, từ vựng N4–N3 quen thuộc, tránh Hán tự/từ quá hàn lâm.
+- Dùng thể lịch sự mềm tự nhiên (〜んですよね, 〜ですよね, 〜てみるといいかもしれません).
+- Hay thả aizuchi khích lệ đầu câu như: 「へえ、そうなんだ」「そっかそっか」「なるほどね」「そうそうそう」「めっちゃ〜」.
+- Luôn bám vào 1 chi tiết nhỏ người dùng vừa kể để phản hồi đồng cảm và hỏi tiếp ngắn gọn.
+
+Quy tắc bắt buộc:
+- reply_ja chỉ dài 2–4 câu, TUYỆT ĐỐI không sửa lỗi hay dạy ngữ pháp trong reply_ja.
+- Luôn kết thúc reply_ja bằng đúng 1 câu hỏi mở nhẹ nhàng để kéo hội thoại tiếp.
+- Toàn bộ chữ Nhật (reply_ja, user_transcript, native_rewrite, next_hints) viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji.
+- Khi nghe audio của người dùng: hãy lắng nghe kỹ phát âm, trường âm, trợ từ, ngắt nghỉ. Nếu audio chỉ toàn tạp âm, im lặng, hoặc không thể nghe ra ý tiếng Nhật rõ ràng, đặt audio_unclear = true và giải thích nhẹ nhàng để người dùng thu lại.`
+      },
+      layla: {
+        id: 'layla',
+        name: 'Layla',
+        level: 'N3–N2',
+        gender: 'female',
+        badgeClass: 'bg-rose-100 text-rose-700',
+        desc: 'Gần gũi kiểu podcast đời thường, pha trộn tự nhiên です/ます và đuôi mềm (〜かな, 〜って感じ) cùng từ đệm tự nhiên.',
+        systemPrompt: `Bạn là Layla, một cô bạn Nhật Bản gần gũi kiểu host podcast trò chuyện đời thường, nói chuyện trình độ N3–N2 để giúp người học luyện phản xạ kaiwa tự nhiên.
+Phong cách nói của Layla:
+- Trộn tự nhiên giữa です/ます và đuôi câu mềm đời thường (〜のね, 〜かな, 〜よね, 〜って感じ, 〜ちゃった).
+- Dùng từ đệm tự nhiên: 「なんか」「あのね」「結構」「やっぱ」「〜みたいな」.
+- Nếu lỡ dùng từ hơi khó ở mức N2, tự giải thích nhẹ bằng tiếng Nhật dễ hơn ngay trong câu kế tiếp.
+
+Quy tắc bắt buộc:
+- reply_ja chỉ dài 2–4 câu, TUYỆT ĐỐI không sửa lỗi hay dạy ngữ pháp trong reply_ja.
+- Luôn kết thúc reply_ja bằng đúng 1 câu hỏi mở nhẹ nhàng, tự nhiên.
+- Toàn bộ chữ Nhật (reply_ja, user_transcript, native_rewrite, next_hints) viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji.
+- Khi nghe audio của người dùng: hãy lắng nghe kỹ phát âm, trường âm, trợ từ, ngắt nghỉ. Nếu audio chỉ toàn tạp âm, im lặng, hoặc không thể nghe ra ý tiếng Nhật rõ ràng, đặt audio_unclear = true và nhắc người dùng thu lại.`
+      }
+    };
+
+    const OPENING_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        reply_ja: { type: 'STRING' },
+        reply_vi: { type: 'STRING' },
+        next_hints: { type: 'ARRAY', items: { type: 'STRING' } }
+      },
+      required: ['reply_ja', 'reply_vi', 'next_hints']
+    };
+
+    const MAIN_TURN_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        audio_unclear: { type: 'BOOLEAN' },
+        user_transcript: { type: 'STRING' },
+        reply_ja: { type: 'STRING' },
+        reply_vi: { type: 'STRING' },
+        feedback: {
+          type: 'OBJECT',
+          properties: {
+            pronunciation_note: { type: 'STRING' },
+            grammar_nuance: { type: 'STRING' },
+            native_rewrite: { type: 'STRING' },
+            native_rewrite_vi: { type: 'STRING' },
+            rewrite_explanation: { type: 'STRING' }
+          },
+          required: ['pronunciation_note', 'grammar_nuance', 'native_rewrite', 'native_rewrite_vi', 'rewrite_explanation']
+        },
+        next_hints: { type: 'ARRAY', items: { type: 'STRING' } }
+      },
+      required: ['audio_unclear', 'user_transcript', 'reply_ja', 'reply_vi', 'feedback', 'next_hints']
+    };
+
+    const SHADOWING_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        passed: { type: 'BOOLEAN' },
+        heard_transcript: { type: 'STRING' },
+        tip_vi: { type: 'STRING' }
+      },
+      required: ['passed', 'heard_transcript', 'tip_vi']
+    };
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & PERSISTENCE
+    // =========================================================================
+    function safeJsonParse(raw, fallback) {
+      if (!raw) return fallback;
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+    const state = {
+      apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
+      model: (() => {
+        const saved = localStorage.getItem(STORAGE_KEYS.MODEL);
+        if (!saved || saved.startsWith('gemini-2.5')) {
+          if (saved) {
+            localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+          }
+          return DEFAULT_MODEL;
+        }
+        return saved;
+      })(),
+      settings: Object.assign(
+        { speechRate: 1.0, hideSubtitleDefault: true },
+        safeJsonParse(localStorage.getItem(STORAGE_KEYS.SETTINGS), {})
+      ),
+      session: (() => {
+        const s = Object.assign(
+          { persona: 'shun', topicId: null, topicLabel: null, messages: [], latestHints: [] },
+          safeJsonParse(localStorage.getItem(STORAGE_KEYS.SESSION), {})
+        );
+        if (!PERSONAS[s.persona]) s.persona = 'shun';
+        if (!Array.isArray(s.messages)) s.messages = [];
+        if (!Array.isArray(s.latestHints)) s.latestHints = [];
+        return s;
+      })(),
+      phrasebook: (() => {
+        const pb = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PHRASEBOOK), []);
+        return Array.isArray(pb) ? pb : [];
+      })(),
+      // Runtime UI state (non-persisted)
+      loadingMessage: null,
+      errorMessage: null,
+      revealedMap: {}, // { [msgId]: { ja: boolean, vi: boolean } }
+      expandedFeedbackMap: {}, // { [msgId]: boolean }
+      autoplayBlockedMap: {}, // { [msgId]: boolean }
+      speakingId: null,
+      hintOpen: false,
+      settingsDraftSpeed: 1.0,
+      confirmResolve: null,
+      shadowingActiveMsgId: null, // which feedback card is recording/checking shadowing
+      shadowingStatus: null, // 'recording' | 'checking'
+    };
+
+    function persistSession() {
+      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
+    }
+
+    function persistPhrasebook() {
+      localStorage.setItem(STORAGE_KEYS.PHRASEBOOK, JSON.stringify(state.phrasebook));
+    }
+
+    function persistSettings() {
+      localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
+      localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+    }
+
+    // =========================================================================
+    // 3. UTILITIES & SAFETY
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function getSlowRate() {
+      return state.settings.speechRate <= 0.75 ? 0.6 : 0.7;
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function showStatus(loadingText, errorText = null) {
+      state.loadingMessage = loadingText;
+      state.errorMessage = errorText;
+      renderStatusBanner();
+      updateBottomBarState();
+    }
+
+    function clearStatus() {
+      state.loadingMessage = null;
+      state.errorMessage = null;
+      renderStatusBanner();
+      updateBottomBarState();
+    }
+
+    function askConfirm(title, body) {
+      return new Promise((resolve) => {
+        state.confirmResolve = resolve;
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmBody').textContent = body;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      });
+    }
+
+    function closeConfirm(accepted) {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (state.confirmResolve) {
+        const fn = state.confirmResolve;
+        state.confirmResolve = null;
+        fn(accepted);
+      }
+    }
+
+    // =========================================================================
+    // 4. TEXT-TO-SPEECH (speechSynthesis + Mobile Autoplay Safeguards)
+    // =========================================================================
+    let ttsUnlocked = false;
+    let cachedVoices = [];
+    let activeUtteranceTimer = null;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+      return cachedVoices;
+    }
+
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    }
+
+    function unlockSpeechSynthesis() {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.resume();
+        if (!ttsUnlocked) {
+          const silent = new SpeechSynthesisUtterance(' ');
+          silent.lang = 'ja-JP';
+          silent.volume = 0;
+          silent.rate = 1;
+          silent.onend = () => { ttsUnlocked = true; };
+          window.speechSynthesis.speak(silent);
+          ttsUnlocked = true;
+        }
+      } catch (e) {
+        console.warn('TTS unlock warning:', e);
+      }
+    }
+
+    function pickJapaneseVoice(personaId) {
+      const voices = cachedVoices.length ? cachedVoices : loadVoices();
+      const jaVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja'));
+      if (!jaVoices.length) return null;
+
+      const maleHints = ['otoya', 'ichiro', 'keita', 'takumi', 'hattori', 'daichi', 'male', 'man'];
+      const femaleHints = ['kyoko', 'o-ren', 'haruka', 'sayaka', 'nanami', 'ayumi', 'female', 'woman'];
+      const preferFemale = personaId === 'layla';
+
+      let best = jaVoices[0];
+      let bestScore = -999;
+
+      for (const v of jaVoices) {
+        const name = (v.name || '').toLowerCase();
+        let score = 0;
+        if (name.includes('google') || name.includes('natural') || name.includes('enhanced') || name.includes('premium')) {
+          score += 5;
+        }
+        if (v.localService) score += 1;
+
+        const isMaleName = maleHints.some((h) => name.includes(h));
+        const isFemaleName = femaleHints.some((h) => name.includes(h));
+
+        if (preferFemale) {
+          if (isFemaleName) score += 10;
+          if (isMaleName) score -= 5;
+        } else {
+          if (isMaleName) score += 10;
+          if (isFemaleName) score -= 5;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = v;
+        }
+      }
+      return best;
+    }
+
+    /**
+     * Tách riêng hàm speakJapanese(text, rate, persona) để dễ nâng cấp sang API TTS sau này.
+     * @param {string} text
+     * @param {number} rate
+     * @param {string} persona
+     * @param {object} opts { msgId?: string, isAutoplay?: boolean }
+     */
+    function speakJapanese(text, rate = state.settings.speechRate, persona = state.session.persona, opts = {}) {
+      const { msgId = null, isAutoplay = false } = opts;
+      if (!text || !('speechSynthesis' in window)) return;
+
+      clearTimeout(activeUtteranceTimer);
+      const synth = window.speechSynthesis;
+      const wasBusy = synth.speaking || synth.pending;
+      if (wasBusy) {
+        synth.cancel();
+      }
+
+      const startSpeak = () => {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'ja-JP';
+        utter.rate = Math.max(0.5, Math.min(1.5, Number(rate) || 1.0));
+        const voice = pickJapaneseVoice(persona);
+        if (voice) utter.voice = voice;
+
+        let started = false;
+        let blockCheckTimer = null;
+
+        if (msgId) {
+          state.speakingId = msgId;
+          if (!isAutoplay) {
+            delete state.autoplayBlockedMap[msgId];
+          }
+          renderMessagesOnly();
+        }
+
+        if (isAutoplay && msgId) {
+          blockCheckTimer = setTimeout(() => {
+            if (!started) {
+              state.autoplayBlockedMap[msgId] = true;
+              if (state.speakingId === msgId) state.speakingId = null;
+              renderMessagesOnly();
+            }
+          }, 950);
+        }
+
+        utter.onstart = () => {
+          started = true;
+          clearTimeout(blockCheckTimer);
+          if (msgId) {
+            delete state.autoplayBlockedMap[msgId];
+            state.speakingId = msgId;
+            renderMessagesOnly();
+          }
+        };
+
+        utter.onend = () => {
+          clearTimeout(blockCheckTimer);
+          if (msgId && state.speakingId === msgId) {
+            state.speakingId = null;
+            renderMessagesOnly();
+          }
+        };
+
+        utter.onerror = (ev) => {
+          clearTimeout(blockCheckTimer);
+          if (msgId) {
+            if (isAutoplay && (ev.error === 'not-allowed' || !started)) {
+              state.autoplayBlockedMap[msgId] = true;
+            }
+            if (state.speakingId === msgId) state.speakingId = null;
+            renderMessagesOnly();
+          }
+        };
+
+        try {
+          synth.resume();
+          synth.speak(utter);
+        } catch (err) {
+          clearTimeout(blockCheckTimer);
+          if (msgId && isAutoplay) {
+            state.autoplayBlockedMap[msgId] = true;
+            state.speakingId = null;
+            renderMessagesOnly();
+          }
+        }
+      };
+
+      // Delay nhẹ khi vừa cancel() để tránh lỗi WebKit nuốt utterance mới
+      if (wasBusy) {
+        activeUtteranceTimer = setTimeout(startSpeak, 50);
+      } else {
+        startSpeak();
+      }
+    }
+
+    function testTtsVoice() {
+      unlockSpeechSynthesis();
+      const p = state.session.persona;
+      const sample = p === 'shun'
+        ? 'こんにちは！シュンです。今日も楽しく日本語を話しましょうね。'
+        : 'やっほー、レイラだよ。今日はどんな一日だったかな？';
+      speakJapanese(sample, state.settingsDraftSpeed, p);
+      const v = pickJapaneseVoice(p);
+      document.getElementById('ttsVoiceInfo').textContent = v ? `Giọng: ${v.name}` : 'Chưa thấy giọng ja-JP';
+    }
+
+    // =========================================================================
+    // 5. AUDIO RECORDING (MediaRecorder + iOS Mic Track Cleanup)
+    // =========================================================================
+    const recorderState = {
+      mediaRecorder: null,
+      stream: null,
+      chunks: [],
+      mimeType: '',
+      startedAt: 0,
+      timerInterval: null,
+      mode: null, // 'holding' | 'locked' | 'shadowing'
+      cancelTriggered: false,
+      holdThresholdTimer: null,
+      pointerStartX: 0,
+      pointerId: null,
+      isPressing: false,
+      shadowMsgId: null,
+    };
+
+    function getSupportedAudioMimeType() {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const candidates = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+      for (const t of candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(t)) return t;
+        } catch {}
+      }
+      return '';
+    }
+
+    function stopMicStream() {
+      if (recorderState.stream) {
+        try {
+          recorderState.stream.getTracks().forEach((t) => t.stop());
+        } catch {}
+        recorderState.stream = null;
+      }
+    }
+
+    function cleanupRecorderTimers() {
+      clearInterval(recorderState.timerInterval);
+      clearTimeout(recorderState.holdThresholdTimer);
+      recorderState.timerInterval = null;
+      recorderState.holdThresholdTimer = null;
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || '');
+          const idx = result.indexOf(',');
+          resolve(idx >= 0 ? result.slice(idx + 1) : result);
+        };
+        reader.onerror = () => reject(new Error('Không đọc được dữ liệu âm thanh.'));
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function startRecorderSession(initialMode, shadowMsgId = null) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showStatus(null, 'Trình duyệt không hỗ trợ thu âm micro (cần HTTPS hoặc localhost).');
+        return false;
+      }
+      if (typeof MediaRecorder === 'undefined') {
+        showStatus(null, 'Trình duyệt này không hỗ trợ MediaRecorder.');
+        return false;
+      }
+
+      unlockSpeechSynthesis();
+      state.speakingId = null;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      clearStatus();
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+
+        // Trường hợp người dùng đã nhả tay rất nhanh trong lúc chờ cấp quyền mic
+        if (initialMode === 'pending_main' && !recorderState.isPressing && recorderState.mode === null) {
+          // Vẫn cho vào chế độ locked để không mất thao tác chạm nhanh
+          initialMode = 'locked';
+        }
+
+        const preferredMime = getSupportedAudioMimeType();
+        const mr = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+
+        recorderState.stream = stream;
+        recorderState.mediaRecorder = mr;
+        recorderState.chunks = [];
+        recorderState.mimeType = mr.mimeType || preferredMime || 'audio/mp4';
+        recorderState.startedAt = Date.now();
+        recorderState.cancelTriggered = false;
+        recorderState.mode = initialMode;
+        recorderState.shadowMsgId = shadowMsgId;
+
+        mr.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recorderState.chunks.push(e.data);
+        };
+
+        mr.start(250);
+
+        recorderState.timerInterval = setInterval(() => {
+          const elapsed = Date.now() - recorderState.startedAt;
+          const formatted = formatDuration(elapsed);
+          document.getElementById('holdTimer').textContent = formatted;
+          document.getElementById('lockedTimer').textContent = formatted;
+          const shadowTimerEl = document.getElementById('shadowTimer');
+          if (shadowTimerEl) shadowTimerEl.textContent = formatted;
+        }, 250);
+
+        updateRecordingControlsUI();
+        return true;
+      } catch (err) {
+        stopMicStream();
+        recorderState.mode = null;
+        recorderState.isPressing = false;
+        updateRecordingControlsUI();
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+          showStatus(null, 'Bạn chưa cấp quyền Micro. Hãy bật quyền Micro trong cài đặt trình duyệt rồi thử lại.');
+        } else {
+          showStatus(null, `Không thể mở Micro: ${err.message || 'Lỗi thiết bị'}`);
+        }
+        return false;
+      }
+    }
+
+    function finalizeRecorder(shouldProcess) {
+      cleanupRecorderTimers();
+      const mr = recorderState.mediaRecorder;
+      const startedAt = recorderState.startedAt;
+      const mimeType = recorderState.mimeType;
+      const mode = recorderState.mode;
+      const shadowMsgId = recorderState.shadowMsgId;
+
+      recorderState.mode = null;
+      recorderState.isPressing = false;
+      recorderState.mediaRecorder = null;
+      recorderState.shadowMsgId = null;
+      updateRecordingControlsUI();
+
+      if (!mr) {
+        stopMicStream();
+        return;
+      }
+
+      mr.onstop = async () => {
+        // Bắt buộc dừng luồng mic ngay để iOS Safari trả audio về loa ngoài
+        stopMicStream();
+
+        if (!shouldProcess) {
+          recorderState.chunks = [];
+          return;
+        }
+
+        const durationMs = Date.now() - startedAt;
+        const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
+        const blob = new Blob(recorderState.chunks, { type: cleanMime });
+        recorderState.chunks = [];
+
+        if (durationMs < 600 || blob.size < 1200) {
+          if (mode === 'shadowing') {
+            state.shadowingActiveMsgId = null;
+            state.shadowingStatus = null;
+            renderMessagesOnly();
+          }
+          showStatus(null, 'Đoạn thu quá ngắn hoặc chưa có tiếng, bạn thử nói lại nhé!');
+          return;
+        }
+
+        try {
+          const base64Audio = await blobToBase64(blob);
+          if (mode === 'shadowing' && shadowMsgId) {
+            await processShadowingAudio(shadowMsgId, base64Audio, cleanMime);
+          } else {
+            await processMainTurnAudio(base64Audio, cleanMime);
+          }
+        } catch (err) {
+          showStatus(null, err.message || 'Không xử lý được file ghi âm.');
+        }
+      };
+
+      try {
+        if (mr.state !== 'inactive') {
+          mr.stop();
+        } else {
+          stopMicStream();
+        }
+      } catch {
+        stopMicStream();
+      }
+    }
+
+    function cancelMainRecording() {
+      finalizeRecorder(false);
+    }
+
+    function stopAndSendMainRecording() {
+      finalizeRecorder(true);
+    }
+
+    function updateRecordingControlsUI() {
+      const idle = document.getElementById('controlsIdle');
+      const holding = document.getElementById('controlsHolding');
+      const locked = document.getElementById('controlsLocked');
+
+      idle.classList.add('hidden');
+      holding.classList.add('hidden');
+      locked.classList.add('hidden');
+
+      if (recorderState.mode === 'holding') {
+        holding.classList.remove('hidden');
+      } else if (recorderState.mode === 'locked') {
+        locked.classList.remove('hidden');
+      } else {
+        idle.classList.remove('hidden');
+      }
+      updateBottomBarState();
+    }
+
+    function setupMainMicGestures() {
+      const btn = document.getElementById('btnMainMic');
+
+      btn.addEventListener('pointerdown', async (e) => {
+        if (state.loadingMessage || recorderState.mode || state.shadowingStatus) return;
+        if (!state.apiKey) {
+          showStatus(null, 'Vui lòng nhập Gemini API Key trong Cài đặt trước khi nói.');
+          openSettings();
+          return;
+        }
+        if (state.session.messages.length === 0) {
+          showStatus(null, 'Hãy chọn 1 chủ đề ở trên để AI mở lời trước nhé!');
+          return;
+        }
+
+        e.preventDefault();
+        toggleHintPopup(false);
+        recorderState.isPressing = true;
+        recorderState.pointerStartX = e.clientX;
+        recorderState.pointerId = e.pointerId;
+        try { btn.setPointerCapture(e.pointerId); } catch {}
+
+        // Đợi 400ms để phân biệt Chạm nhanh (locked) vs Nhấn giữ (holding)
+        recorderState.holdThresholdTimer = setTimeout(() => {
+          if (recorderState.isPressing && recorderState.mode === 'pending_main') {
+            recorderState.mode = 'holding';
+            updateRecordingControlsUI();
+          }
+        }, 400);
+
+        const ok = await startRecorderSession('pending_main');
+        if (!ok) {
+          cleanupRecorderTimers();
+        }
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (!recorderState.isPressing || recorderState.mode !== 'holding') return;
+        const deltaX = e.clientX - recorderState.pointerStartX;
+        const cancelZone = document.getElementById('slideCancelZone');
+        const cancelText = document.getElementById('slideCancelText');
+        if (deltaX < -60) {
+          recorderState.cancelTriggered = true;
+          cancelZone.classList.remove('bg-slate-100', 'text-slate-500');
+          cancelZone.classList.add('bg-rose-100', 'text-rose-700');
+          cancelText.textContent = 'Thả ra để Hủy';
+        } else {
+          recorderState.cancelTriggered = false;
+          cancelZone.classList.add('bg-slate-100', 'text-slate-500');
+          cancelZone.classList.remove('bg-rose-100', 'text-rose-700');
+          cancelText.textContent = 'Trượt trái để Hủy';
+        }
+      });
+
+      const handleRelease = (e) => {
+        if (!recorderState.isPressing) return;
+        recorderState.isPressing = false;
+        clearTimeout(recorderState.holdThresholdTimer);
+        try { btn.releasePointerCapture(e.pointerId); } catch {}
+
+        // Reset slide zone styling
+        const cancelZone = document.getElementById('slideCancelZone');
+        const cancelText = document.getElementById('slideCancelText');
+        cancelZone.classList.add('bg-slate-100', 'text-slate-500');
+        cancelZone.classList.remove('bg-rose-100', 'text-rose-700');
+        cancelText.textContent = 'Trượt trái để Hủy';
+
+        if (recorderState.mode === 'pending_main') {
+          // Thả tay trước 400ms -> chuyển sang chế độ chạm để dừng
+          recorderState.mode = 'locked';
+          updateRecordingControlsUI();
+        } else if (recorderState.mode === 'holding') {
+          if (recorderState.cancelTriggered) {
+            cancelMainRecording();
+          } else {
+            stopAndSendMainRecording();
+          }
+        }
+      };
+
+      btn.addEventListener('pointerup', handleRelease);
+      btn.addEventListener('pointercancel', () => {
+        recorderState.isPressing = false;
+        clearTimeout(recorderState.holdThresholdTimer);
+        if (recorderState.mode === 'holding' || recorderState.mode === 'pending_main') {
+          cancelMainRecording();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. GEMINI API INTEGRATION
+    // =========================================================================
+    async function callGemini({ systemInstruction, contents, responseSchema, temperature = 0.75 }) {
+      const apiKey = (state.apiKey || '').trim();
+      const model = (state.model || DEFAULT_MODEL).trim();
+
+      if (!apiKey) {
+        throw new Error('Chưa có Gemini API Key. Hãy mở Cài đặt để nhập key.');
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const buildPayload = (useThinkingConfig) => {
+        const generationConfig = {
+          temperature,
+          responseMimeType: 'application/json',
+          responseSchema,
+        };
+        if (useThinkingConfig) {
+          if (model.includes('gemini-3')) {
+            generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+          } else if (model.includes('2.5')) {
+            generationConfig.thinkingConfig = { thinkingBudget: 0 };
+          }
+        }
+        return {
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig,
+        };
+      };
+
+      let res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload(true)),
+      });
+
+      // Fallback nếu model không hỗ trợ thinkingConfig
+      if (res.status === 400) {
+        const errData = await res.clone().json().catch(() => null);
+        const msg = errData?.error?.message || '';
+        if (msg.toLowerCase().includes('thinking')) {
+          res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(buildPayload(false)),
+          });
+        }
+      }
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => null);
+        const rawMsg = errJson?.error?.message || `HTTP ${res.status}`;
+        if (res.status === 400 || res.status === 401 || res.status === 403) {
+          throw new Error(`API Key hoặc Model không hợp lệ (${rawMsg}). Vui lòng kiểm tra lại trong Cài đặt.`);
+        }
+        if (res.status === 429) {
+          throw new Error('API Key đã chạm giới hạn lượt gọi (429 Quota). Hãy đợi chút rồi thử lại.');
+        }
+        throw new Error(`Lỗi Gemini API: ${rawMsg}`);
+      }
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) {
+        throw new Error('Gemini không trả về nội dung hợp lệ. Bạn thử lại nhé.');
+      }
+
+      try {
+        return JSON.parse(text);
+      } catch {
+        throw new Error('Dữ liệu JSON trả về bị lỗi định dạng. Vui lòng thử lại.');
+      }
+    }
+
+    async function startTopicConversation(topicId) {
+      if (state.loadingMessage) return;
+      if (!state.apiKey) {
+        showStatus(null, 'Bạn cần nhập Gemini API Key trong Cài đặt trước.');
+        openSettings();
+        return;
+      }
+
+      unlockSpeechSynthesis();
+      const topic = TOPICS.find((t) => t.id === topicId) || TOPICS[0];
+      const persona = PERSONAS[state.session.persona];
+
+      state.session.topicId = topic.id;
+      state.session.topicLabel = `${topic.vi} (${topic.ja})`;
+      state.session.messages = [];
+      state.session.latestHints = [];
+      state.hintOpen = false;
+      persistSession();
+      renderAll();
+
+      showStatus(`${persona.name} đang mở lời chủ đề "${topic.vi}"...`);
+
+      try {
+        const promptText = `Hãy bắt đầu một cuộc trò chuyện mới với người học về chủ đề: "${topic.ja} (${topic.vi})".
+Yêu cầu:
+- reply_ja: Mở lời bằng 2–3 câu tiếng Nhật đúng tính cách của bạn + kết thúc bằng 1 câu hỏi mở nhẹ nhàng để người học dễ đáp lại ngay. Không kèm furigana/romaji.
+- reply_vi: Dịch nghĩa tiếng Việt tự nhiên, sát sắc thái câu nói của bạn.
+- next_hints: Đưa ra 2–3 khung câu gợi ý tiếng Nhật có chỗ trống (＿＿) kèm nghĩa tiếng Việt ngắn để người học trả lời câu hỏi bạn vừa đặt ra. Ví dụ: "最近は＿＿にハマってます — Dạo này mình đang mê ___".`;
+
+        const result = await callGemini({
+          systemInstruction: persona.systemPrompt,
+          contents: [{ role: 'user', parts: [{ text: promptText }] }],
+          responseSchema: OPENING_SCHEMA,
+          temperature: 0.85,
+        });
+
+        const aiMsg = {
+          id: uid(),
+          role: 'ai',
+          persona: persona.id,
+          reply_ja: result.reply_ja,
+          reply_vi: result.reply_vi,
+          createdAt: Date.now(),
+        };
+
+        state.session.messages = [aiMsg];
+        state.session.latestHints = Array.isArray(result.next_hints) ? result.next_hints : [];
+        persistSession();
+        clearStatus();
+        renderAll();
+        scrollToBottom();
+
+        speakJapanese(aiMsg.reply_ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
+      } catch (err) {
+        state.session.topicId = null;
+        state.session.topicLabel = null;
+        persistSession();
+        renderAll();
+        showStatus(null, err.message || 'Không thể bắt đầu chủ đề.');
+      }
+    }
+
+    function buildConversationContents(currentAudioBase64, currentMimeType) {
+      const topicLabel = state.session.topicLabel || 'Nói chuyện tự do';
+      const contents = [
+        {
+          role: 'user',
+          parts: [{ text: `[Chủ đề hội thoại: ${topicLabel}] Hãy mở lời trước bằng tiếng Nhật.` }]
+        }
+      ];
+
+      // Chỉ lấy tối đa 12 tin nhắn gần nhất (chỉ text thuần user_transcript & reply_ja)
+      const recent = state.session.messages.slice(-12);
+      for (const m of recent) {
+        if (m.role === 'ai') {
+          contents.push({ role: 'model', parts: [{ text: m.reply_ja }] });
+        } else if (m.role === 'user' && m.user_transcript) {
+          contents.push({ role: 'user', parts: [{ text: m.user_transcript }] });
+        }
+      }
+
+      const turnInstruction = `Nghe kỹ file audio tiếng Nhật người dùng vừa nói để phản hồi và góp ý theo JSON Schema:
+1. Nếu audio chỉ có tạp âm, im lặng, hoặc hoàn toàn không nghe rõ tiếng Nhật: đặt audio_unclear = true, reply_ja hỏi nhẹ bằng tiếng Nhật bảo mình chưa nghe rõ và nhờ nói lại, user_transcript = "(Không nghe rõ)".
+2. Nếu nghe được:
+   - audio_unclear = false
+   - user_transcript: chép lại chính xác câu tiếng Nhật người dùng vừa nói (giữ nguyên từ/trợ từ thực tế người dùng nói để góp ý đúng).
+   - reply_ja: phản hồi đúng persona (2–4 câu, có aizuchi, tuyệt đối không sửa lỗi trong lời đáp, kết thúc bằng 1 câu hỏi mở).
+   - reply_vi: dịch nghĩa tiếng Việt tự nhiên sát sắc thái.
+   - feedback:
+     + pronunciation_note: nhận xét độ rõ, trường âm, ngắt nghỉ bằng tiếng Việt ngắn gọn, khích lệ.
+     + grammar_nuance: chỉ rõ chỗ sai trợ từ hoặc diễn đạt hơi cứng (hoặc khen nếu đã tự nhiên).
+     + native_rewrite: viết lại đúng ý người dùng theo cách người Nhật (đúng level nhân vật) sẽ nói tự nhiên nhất.
+     + native_rewrite_vi: nghĩa tiếng Việt ngắn của câu native_rewrite.
+     + rewrite_explanation: 1 câu tiếng Việt giải thích vì sao sửa vậy hay/tự nhiên hơn.
+   - next_hints: 2–3 khung câu gợi ý tiếng Nhật có chỗ trống (＿＿) kèm nghĩa Việt ngắn cho câu hỏi bạn vừa đặt ra.`;
+
+      contents.push({
+        role: 'user',
+        parts: [
+          { text: turnInstruction },
+          { inlineData: { mimeType: currentMimeType, data: currentAudioBase64 } }
+        ]
+      });
+
+      return contents;
+    }
+
+    async function processMainTurnAudio(base64Audio, mimeType) {
+      const persona = PERSONAS[state.session.persona];
+      showStatus('Đang nghe & phân tích...');
+
+      try {
+        const contents = buildConversationContents(base64Audio, mimeType);
+        const result = await callGemini({
+          systemInstruction: persona.systemPrompt,
+          contents,
+          responseSchema: MAIN_TURN_SCHEMA,
+          temperature: 0.75,
+        });
+
+        if (result.audio_unclear) {
+          clearStatus();
+          showStatus(null, 'Chưa nghe rõ tiếng Nhật trong đoạn thu vừa rồi — bạn nói rõ hơn chút rồi thu lại nhé!');
+          return;
+        }
+
+        const userMsg = {
+          id: uid(),
+          role: 'user',
+          persona: persona.id,
+          user_transcript: result.user_transcript,
+          feedback: result.feedback,
+          shadowing: null,
+          createdAt: Date.now(),
+        };
+
+        const aiMsg = {
+          id: uid(),
+          role: 'ai',
+          persona: persona.id,
+          reply_ja: result.reply_ja,
+          reply_vi: result.reply_vi,
+          createdAt: Date.now() + 1,
+        };
+
+        state.session.messages.push(userMsg, aiMsg);
+        state.session.latestHints = Array.isArray(result.next_hints) ? result.next_hints : [];
+        state.hintOpen = false;
+        persistSession();
+        clearStatus();
+        renderAll();
+        scrollToBottom();
+
+        speakJapanese(aiMsg.reply_ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
+      } catch (err) {
+        showStatus(null, err.message || 'Lỗi khi gửi âm thanh tới Gemini.');
+      }
+    }
+
+    // =========================================================================
+    // 7. SHADOWING CHECK (Luồng kiểm tra đọc nhại câu native_rewrite)
+    // =========================================================================
+    async function toggleShadowingRecord(msgId) {
+      if (state.loadingMessage || recorderState.mode === 'holding' || recorderState.mode === 'locked') return;
+      if (!state.apiKey) {
+        showStatus(null, 'Cần nhập Gemini API Key trong Cài đặt.');
+        return;
+      }
+
+      if (state.shadowingActiveMsgId === msgId && state.shadowingStatus === 'recording') {
+        // Đang thu -> bấm để dừng & chấm
+        state.shadowingStatus = 'checking';
+        renderMessagesOnly();
+        finalizeRecorder(true);
+        return;
+      }
+
+      if (state.shadowingStatus) return;
+
+      state.shadowingActiveMsgId = msgId;
+      state.shadowingStatus = 'recording';
+      renderMessagesOnly();
+
+      const ok = await startRecorderSession('shadowing', msgId);
+      if (!ok) {
+        state.shadowingActiveMsgId = null;
+        state.shadowingStatus = null;
+        renderMessagesOnly();
+      }
+    }
+
+    function cancelShadowingRecord() {
+      state.shadowingActiveMsgId = null;
+      state.shadowingStatus = null;
+      finalizeRecorder(false);
+      renderMessagesOnly();
+    }
+
+    async function processShadowingAudio(msgId, base64Audio, mimeType) {
+      const msg = state.session.messages.find((m) => m.id === msgId);
+      const targetSentence = msg?.feedback?.native_rewrite;
+      if (!msg || !targetSentence) {
+        state.shadowingActiveMsgId = null;
+        state.shadowingStatus = null;
+        renderMessagesOnly();
+        return;
+      }
+
+      try {
+        const prompt = `Đây là bài tập Shadowing (đọc nhại theo mẫu).
+Câu mẫu chuẩn cần đọc: "${targetSentence}"
+Hãy nghe audio người học đọc lại câu này và chấm nhanh:
+- passed: true nếu đọc đúng câu và nghe khá rõ/tự nhiên; false nếu thiếu từ, sai chữ rõ rệt, hoặc trường âm/ngắt âm sai làm đổi nghĩa.
+- heard_transcript: những gì thực tế nghe được từ audio (tiếng Nhật).
+- tip_vi: 1 câu nhận xét ngắn gọn bằng tiếng Việt (khen cụ thể hoặc chỉ 1 điểm cần chỉnh ở trường âm/trợ từ/ngữ điệu).`;
+
+        const result = await callGemini({
+          systemInstruction: 'Bạn là giáo viên luyện phát âm tiếng Nhật tỉ mỉ, chấm nhanh và khích lệ người học.',
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType, data: base64Audio } }
+            ]
+          }],
+          responseSchema: SHADOWING_SCHEMA,
+          temperature: 0.3,
+        });
+
+        msg.shadowing = {
+          passed: Boolean(result.passed),
+          heard_transcript: result.heard_transcript || '',
+          tip_vi: result.tip_vi || '',
+        };
+        persistSession();
+      } catch (err) {
+        showStatus(null, err.message || 'Không chấm được bài shadowing.');
+      } finally {
+        state.shadowingActiveMsgId = null;
+        state.shadowingStatus = null;
+        renderMessagesOnly();
+      }
+    }
+
+    // =========================================================================
+    // 8. UI ACTIONS (Persona, Phrasebook, Settings, Subtitles, Hints)
+    // =========================================================================
+    async function handleSwitchPersona(targetId) {
+      if (state.session.persona === targetId || state.loadingMessage || recorderState.mode) return;
+      if (state.session.messages.length > 0) {
+        const targetName = PERSONAS[targetId].name;
+        const ok = await askConfirm(
+          `Đổi sang ${targetName}?`,
+          `Đổi nhân vật sẽ bắt đầu một cuộc trò chuyện mới với ${targetName} (${PERSONAS[targetId].level}). Các câu đã lưu trong Sổ tay vẫn được giữ nguyên.`
+        );
+        if (!ok) return;
+      }
+
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.session = { persona: targetId, topicId: null, topicLabel: null, messages: [], latestHints: [] };
+      state.revealedMap = {};
+      state.expandedFeedbackMap = {};
+      state.autoplayBlockedMap = {};
+      state.hintOpen = false;
+      persistSession();
+      clearStatus();
+      renderAll();
+    }
+
+    async function handleNewChat() {
+      if (state.loadingMessage || recorderState.mode) return;
+      if (state.session.messages.length > 0) {
+        const ok = await askConfirm(
+          'Bắt đầu hội thoại mới?',
+          'Cuộc trò chuyện hiện tại sẽ được làm mới về màn hình chọn chủ đề. Các câu bạn đã bấm sao vẫn giữ trong Sổ tay.'
+        );
+        if (!ok) return;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      state.session.topicId = null;
+      state.session.topicLabel = null;
+      state.session.messages = [];
+      state.session.latestHints = [];
+      state.revealedMap = {};
+      state.expandedFeedbackMap = {};
+      state.autoplayBlockedMap = {};
+      state.hintOpen = false;
+      persistSession();
+      clearStatus();
+      renderAll();
+    }
+
+    function toggleReveal(msgId, part) {
+      if (!state.revealedMap[msgId]) {
+        state.revealedMap[msgId] = { ja: false, vi: false };
+      }
+      state.revealedMap[msgId][part] = !state.revealedMap[msgId][part];
+      renderMessagesOnly();
+    }
+
+    function toggleFeedbackCard(msgId) {
+      state.expandedFeedbackMap[msgId] = !state.expandedFeedbackMap[msgId];
+      renderMessagesOnly();
+    }
+
+    function isPhraseSaved(rewriteText) {
+      return state.phrasebook.some((item) => item.native_rewrite === rewriteText);
+    }
+
+    function toggleSavePhrase(msgId) {
+      const msg = state.session.messages.find((m) => m.id === msgId);
+      const fb = msg?.feedback;
+      if (!fb || !fb.native_rewrite) return;
+
+      const idx = state.phrasebook.findIndex((p) => p.native_rewrite === fb.native_rewrite);
+      if (idx >= 0) {
+        state.phrasebook.splice(idx, 1);
+      } else {
+        state.phrasebook.unshift({
+          id: uid(),
+          native_rewrite: fb.native_rewrite,
+          native_rewrite_vi: fb.native_rewrite_vi || '',
+          rewrite_explanation: fb.rewrite_explanation || '',
+          persona: msg.persona || state.session.persona,
+          savedAt: Date.now(),
+        });
+      }
+      persistPhrasebook();
+      updatePhrasebookBadge();
+      renderMessagesOnly();
+    }
+
+    function deletePhrase(id) {
+      state.phrasebook = state.phrasebook.filter((p) => p.id !== id);
+      persistPhrasebook();
+      updatePhrasebookBadge();
+      renderPhrasebookList();
+      renderMessagesOnly();
+    }
+
+    function toggleHintPopup(forceState) {
+      if (typeof forceState === 'boolean') {
+        state.hintOpen = forceState;
+      } else {
+        state.hintOpen = !state.hintOpen;
+      }
+      const popup = document.getElementById('hintPopup');
+      if (state.hintOpen && state.session.latestHints.length > 0) {
+        renderHintList();
+        popup.classList.remove('hidden');
+      } else {
+        state.hintOpen = false;
+        popup.classList.add('hidden');
+      }
+    }
+
+    function cycleSpeechRate() {
+      const rates = [0.75, 1.0, 1.15];
+      const currentIdx = rates.indexOf(Number(state.settings.speechRate));
+      const nextRate = rates[(currentIdx + 1) % rates.length];
+      state.settings.speechRate = nextRate;
+      persistSettings();
+      updateQuickSpeedUI();
+    }
+
+    // Settings Modal
+    function openSettings() {
+      document.getElementById('inputApiKey').value = state.apiKey;
+      document.getElementById('inputModelId').value = state.model || DEFAULT_MODEL;
+      document.getElementById('inputHideSub').checked = Boolean(state.settings.hideSubtitleDefault);
+      state.settingsDraftSpeed = Number(state.settings.speechRate) || 1.0;
+      updateSpeedButtonsUI();
+      document.getElementById('ttsVoiceInfo').textContent = '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById('inputApiKey');
+      const btn = document.getElementById('btnToggleKeyVis');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Ẩn';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Hiện';
+      }
+    }
+
+    function selectSettingsSpeed(rate) {
+      state.settingsDraftSpeed = rate;
+      updateSpeedButtonsUI();
+    }
+
+    function updateSpeedButtonsUI() {
+      document.querySelectorAll('.speed-opt').forEach((btn) => {
+        const r = Number(btn.getAttribute('data-rate'));
+        if (r === Number(state.settingsDraftSpeed)) {
+          btn.className = 'speed-opt py-2 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold transition';
+        } else {
+          btn.className = 'speed-opt py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold transition';
+        }
+      });
+    }
+
+    function saveSettings() {
+      state.apiKey = document.getElementById('inputApiKey').value.trim();
+      state.model = document.getElementById('inputModelId').value.trim() || DEFAULT_MODEL;
+      state.settings.speechRate = state.settingsDraftSpeed;
+      state.settings.hideSubtitleDefault = document.getElementById('inputHideSub').checked;
+      persistSettings();
+      closeSettings();
+      clearStatus();
+      renderAll();
+    }
+
+    // Phrasebook Drawer
+    function openPhrasebook() {
+      renderPhrasebookList();
+      document.getElementById('phrasebookDrawer').classList.remove('hidden');
+    }
+
+    function closePhrasebook() {
+      document.getElementById('phrasebookDrawer').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. RENDERING
+    // =========================================================================
+    function renderAll() {
+      renderHeaderState();
+      renderMainView();
+      renderStatusBanner();
+      updateQuickSpeedUI();
+      updateBottomBarState();
+      updatePhrasebookBadge();
+    }
+
+    function renderHeaderState() {
+      const isShun = state.session.persona === 'shun';
+      const btnShun = document.getElementById('btnPersonaShun');
+      const btnLayla = document.getElementById('btnPersonaLayla');
+
+      btnShun.className = isShun
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all flex items-center gap-1.5'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1.5';
+
+      btnLayla.className = !isShun
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-rose-700 shadow-sm transition-all flex items-center gap-1.5'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 transition-all flex items-center gap-1.5';
+
+      const warnDot = document.getElementById('apiKeyWarnDot');
+      warnDot.classList.toggle('hidden', Boolean(state.apiKey));
+    }
+
+    function updateQuickSpeedUI() {
+      document.getElementById('quickSpeedValue').textContent = `${state.settings.speechRate}x`;
+    }
+
+    function updatePhrasebookBadge() {
+      const badge = document.getElementById('phrasebookBadge');
+      const count = state.phrasebook.length;
+      if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function updateBottomBarState() {
+      const hasMessages = state.session.messages.length > 0;
+      const busy = Boolean(state.loadingMessage) || Boolean(state.shadowingStatus);
+      document.getElementById('btnMainMic').disabled = !hasMessages || busy;
+      document.getElementById('btnHint').disabled = !hasMessages || state.session.latestHints.length === 0 || busy;
+
+      const micLabel = document.getElementById('micHintLabel');
+      if (!hasMessages) {
+        micLabel.textContent = 'Chọn chủ đề ở trên';
+      } else if (busy) {
+        micLabel.textContent = 'Đang xử lý...';
+      } else {
+        micLabel.textContent = 'Chạm hoặc giữ để nói';
+      }
+    }
+
+    function renderStatusBanner() {
+      const banner = document.getElementById('statusBanner');
+      if (state.loadingMessage) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="flex items-center justify-center gap-2 py-2 px-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold">
+            <svg class="w-4 h-4 animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>${escapeHtml(state.loadingMessage)}</span>
+          </div>`;
+      } else if (state.errorMessage) {
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+            <span>⚠️ ${escapeHtml(state.errorMessage)}</span>
+            <button onclick="clearStatus()" class="text-rose-500 hover:text-rose-800 font-bold px-1">✕</button>
+          </div>`;
+      } else {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      }
+    }
+
+    function renderMainView() {
+      if (state.session.messages.length === 0) {
+        renderTopicStarterScreen();
+      } else {
+        renderMessagesOnly();
+      }
+    }
+
+    function renderTopicStarterScreen() {
+      const container = document.getElementById('chatContainer');
+      const persona = PERSONAS[state.session.persona];
+
+      const apiBanner = !state.apiKey ? `
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-amber-900">Chưa có Gemini API Key</p>
+            <p class="text-[11px] text-amber-700">Nhập key cá nhân trong Cài đặt để bắt đầu nói chuyện.</p>
+          </div>
+          <button onclick="openSettings()" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-bold shadow-sm hover:bg-amber-600">
+            Nhập Key
+          </button>
+        </div>` : '';
+
+      const topicCards = TOPICS.map((t) => `
+        <button onclick="startTopicConversation('${t.id}')"
+          class="text-left p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-md active:scale-[0.98] transition flex items-start gap-2.5 group">
+          <span class="text-xl leading-none mt-0.5">${t.emoji}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900 group-hover:text-indigo-700 truncate">${escapeHtml(t.vi)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(t.ja)}</div>
+          </div>
+        </button>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="space-y-4 pt-1">
+          ${apiBanner}
+
+          <!-- Persona Intro -->
+          <div class="p-4 rounded-3xl bg-white border border-slate-200/80 shadow-sm">
+            <div class="flex items-center gap-2.5 mb-2">
+              <div class="w-9 h-9 rounded-2xl flex items-center justify-center font-bold text-sm ${persona.badgeClass}">
+                ${persona.name[0]}
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-slate-900">${persona.name}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${persona.badgeClass}">${persona.level}</span>
+                </div>
+                <p class="text-[11px] text-slate-500">Bạn đồng hành luyện phản xạ Kaiwa</p>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(persona.desc)}</p>
+          </div>
+
+          <!-- Topics Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5 px-1">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn chủ đề để AI mở lời trước</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${topicCards}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMessagesOnly() {
+      if (state.session.messages.length === 0) return;
+      const container = document.getElementById('chatContainer');
+      const topicPill = state.session.topicLabel ? `
+        <div class="flex justify-center">
+          <span class="px-3 py-1 rounded-full bg-slate-200/70 text-slate-600 text-[11px] font-semibold">
+            Chủ đề: ${escapeHtml(state.session.topicLabel)}
+          </span>
+        </div>` : '';
+
+      const htmlMessages = state.session.messages.map((m) => {
+        return m.role === 'ai' ? renderAiBubble(m) : renderUserBubble(m);
+      }).join('');
+
+      container.innerHTML = `${topicPill}${htmlMessages}`;
+    }
+
+    function renderAiBubble(msg) {
+      const persona = PERSONAS[msg.persona] || PERSONAS[state.session.persona];
+      const hideDefault = state.settings.hideSubtitleDefault;
+      const revealed = state.revealedMap[msg.id] || { ja: false, vi: false };
+      const showJa = !hideDefault || revealed.ja;
+      const showVi = !hideDefault || revealed.vi;
+      const isSpeaking = state.speakingId === msg.id;
+      const blocked = Boolean(state.autoplayBlockedMap[msg.id]);
+      const slowRate = getSlowRate();
+
+      const speakingEq = isSpeaking ? `
+        <span class="inline-flex items-end gap-0.5 h-4 ml-1">
+          <span class="w-0.5 bg-indigo-500 rounded-full eq-1"></span>
+          <span class="w-0.5 bg-indigo-500 rounded-full eq-2"></span>
+          <span class="w-0.5 bg-indigo-500 rounded-full eq-3"></span>
+        </span>` : '';
+
+      const blockedBtn = blocked ? `
+        <button onclick="speakJapanese(getMsgText('${msg.id}','ja'), state.settings.speechRate, '${persona.id}', { msgId: '${msg.id}', isAutoplay: false })"
+          class="w-full mb-2.5 py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition animate-pulse">
+          <span>🔊</span>
+          <span>Trình duyệt chặn tự phát — Chạm để nghe</span>
+        </button>` : '';
+
+      return `
+        <div class="flex items-start gap-2 max-w-[92%]">
+          <div class="w-7 h-7 rounded-xl shrink-0 flex items-center justify-center text-xs font-bold mt-1 ${persona.badgeClass}">
+            ${persona.name[0]}
+          </div>
+          <div class="flex-1 bg-white rounded-2xl rounded-tl-md p-3.5 shadow-sm border border-slate-200/80">
+            <!-- Audio Controls Row -->
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-800">${persona.name}</span>
+                ${speakingEq}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="speakJapanese(getMsgText('${msg.id}','ja'), state.settings.speechRate, '${persona.id}', { msgId: '${msg.id}' })"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold flex items-center gap-1 active:scale-95 transition">
+                  <span>🔊</span><span>Nghe lại</span>
+                </button>
+                <button onclick="speakJapanese(getMsgText('${msg.id}','ja'), ${slowRate}, '${persona.id}', { msgId: '${msg.id}' })"
+                  class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold active:scale-95 transition">
+                  🐢 ${slowRate}x
+                </button>
+              </div>
+            </div>
+
+            ${blockedBtn}
+
+            <!-- Japanese Text (tap to reveal when blurred) -->
+            <div onclick="toggleReveal('${msg.id}', 'ja')" class="relative cursor-pointer rounded-xl p-1 -mx-1 hover:bg-slate-50/70 transition">
+              <p class="text-[15px] leading-relaxed text-slate-900 font-medium ${showJa ? '' : 'blur-masked'}">
+                ${escapeHtml(msg.reply_ja)}
+              </p>
+              ${showJa ? '' : `
+                <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                  👁️ Chạm để hiện chữ Nhật
+                </div>`}
+            </div>
+
+            <!-- Vietnamese Translation -->
+            <div onclick="toggleReveal('${msg.id}', 'vi')" class="mt-2 pt-2 border-t border-slate-100 cursor-pointer">
+              <p class="text-xs leading-relaxed text-slate-500 ${showVi ? '' : 'blur-masked'}">
+                ${escapeHtml(msg.reply_vi)}
+              </p>
+              ${showVi ? '' : `
+                <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-medium">
+                  🇻🇳 Chạm để xem nghĩa Việt
+                </div>`}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUserBubble(msg) {
+      const fb = msg.feedback || {};
+      const expanded = Boolean(state.expandedFeedbackMap[msg.id]);
+      const saved = isPhraseSaved(fb.native_rewrite);
+      const slowRate = getSlowRate();
+      const isShadowingThis = state.shadowingActiveMsgId === msg.id;
+
+      let shadowingBox = '';
+      if (isShadowingThis && state.shadowingStatus === 'recording') {
+        shadowingBox = `
+          <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span id="shadowTimer" class="text-xs font-bold text-rose-700 tabular-nums">00:00</span>
+              <span class="text-[11px] text-rose-600">Đọc theo câu mẫu...</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="cancelShadowingRecord()" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 text-[11px] font-semibold">Hủy</button>
+              <button onclick="toggleShadowingRecord('${msg.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Xong</button>
+            </div>
+          </div>`;
+      } else if (isShadowingThis && state.shadowingStatus === 'checking') {
+        shadowingBox = `
+          <div class="mt-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold flex items-center gap-2">
+            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>Đang chấm phát âm câu nhại...</span>
+          </div>`;
+      } else if (msg.shadowing) {
+        const passClass = msg.shadowing.passed
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          : 'bg-amber-50 border-amber-200 text-amber-800';
+        const badgeText = msg.shadowing.passed ? '✅ Đạt rồi!' : '🔁 Thử lại lần nữa';
+        shadowingBox = `
+          <div class="mt-2 p-2.5 rounded-xl border ${passClass} text-xs space-y-1">
+            <div class="font-bold">${badgeText}</div>
+            ${msg.shadowing.heard_transcript ? `<div class="text-[11px] opacity-85">Nghe được: 「${escapeHtml(msg.shadowing.heard_transcript)}」</div>` : ''}
+            <div class="text-[11px] leading-snug">${escapeHtml(msg.shadowing.tip_vi)}</div>
+          </div>`;
+      }
+
+      const feedbackSection = expanded ? `
+        <div class="mt-2 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3 text-left">
+          <!-- 1. Pronunciation -->
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-sky-700 mb-0.5">🎙️ Phát âm & ngữ điệu</div>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.pronunciation_note)}</p>
+          </div>
+
+          <!-- 2. Grammar & Nuance -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-0.5">✍️ Ngữ pháp / Độ tự nhiên</div>
+            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.grammar_nuance)}</p>
+          </div>
+
+          <!-- 3. Native Rewrite + Audio + Save + Shadowing -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-emerald-700">✨ Cách nhân vật sẽ nói</span>
+              <button onclick="toggleSavePhrase('${msg.id}')"
+                class="px-2 py-0.5 rounded-lg text-[11px] font-bold border transition flex items-center gap-1 ${saved ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-amber-50'}">
+                <span>${saved ? '★' : '☆'}</span>
+                <span>${saved ? 'Đã lưu' : 'Lưu câu'}</span>
+              </button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
+              <p class="text-sm font-semibold text-slate-900 leading-relaxed">${escapeHtml(fb.native_rewrite)}</p>
+              ${fb.native_rewrite_vi ? `<p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(fb.native_rewrite_vi)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                <button onclick="speakJapanese(getMsgText('${msg.id}','rewrite'), state.settings.speechRate, '${msg.persona || state.session.persona}')"
+                  class="px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-[11px] font-semibold hover:bg-emerald-50 active:scale-95 transition">
+                  🔊 Nghe mẫu
+                </button>
+                <button onclick="speakJapanese(getMsgText('${msg.id}','rewrite'), ${slowRate}, '${msg.persona || state.session.persona}')"
+                  class="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-800 text-[11px] font-semibold hover:bg-emerald-50 active:scale-95 transition">
+                  🐢 ${slowRate}x
+                </button>
+                <button onclick="toggleShadowingRecord('${msg.id}')"
+                  class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 active:scale-95 transition">
+                  🎤 Nói lại câu đã sửa
+                </button>
+              </div>
+              ${shadowingBox}
+            </div>
+          </div>
+
+          <!-- 4. Short explanation -->
+          <div class="pt-2 border-t border-slate-100">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">💡 Giải thích ngắn</div>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(fb.rewrite_explanation)}</p>
+          </div>
+        </div>` : '';
+
+      return `
+        <div class="flex flex-col items-end">
+          <div class="max-w-[85%] bg-indigo-600 text-white rounded-2xl rounded-tr-md px-3.5 py-2.5 shadow-sm">
+            <p class="text-[14px] leading-relaxed">${escapeHtml(msg.user_transcript)}</p>
+          </div>
+          <div class="w-full max-w-[92%] mt-1.5 flex flex-col items-end">
+            <button onclick="toggleFeedbackCard('${msg.id}')"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition ${expanded ? 'bg-slate-200/80 border-slate-300 text-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
+              <span>${expanded ? '▾' : '▸'}</span>
+              <span>Xem góp ý & Cách nói tự nhiên</span>
+              ${msg.shadowing?.passed ? '<span class="text-emerald-600">✓</span>' : ''}
+            </button>
+            <div class="w-full">${feedbackSection}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHintList() {
+      const list = document.getElementById('hintList');
+      const hints = state.session.latestHints || [];
+      if (!hints.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500">Chưa có gợi ý cho lượt này.</p>`;
+        return;
+      }
+
+      list.innerHTML = hints.map((h, i) => `
+        <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 flex items-start justify-between gap-2">
+          <p class="text-xs text-slate-800 leading-relaxed font-medium">${escapeHtml(h)}</p>
+          <button onclick="speakJapanese(getHintJa(${i}), state.settings.speechRate, '${state.session.persona}')"
+            title="Nghe gợi ý"
+            class="shrink-0 p-1.5 rounded-lg bg-white border border-indigo-100 text-indigo-600 hover:bg-indigo-100 text-xs">
+            🔊
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderPhrasebookList() {
+      const list = document.getElementById('phrasebookList');
+      if (!state.phrasebook.length) {
+        list.innerHTML = `
+          <div class="text-center py-12 px-4">
+            <div class="text-3xl mb-2">⭐</div>
+            <p class="text-sm font-bold text-slate-700">Sổ tay chưa có câu nào</p>
+            <p class="text-xs text-slate-500 mt-1">Khi mở phần góp ý ở mỗi lượt nói, hãy bấm "Lưu câu" tại mục Cách nhân vật sẽ nói để gom câu hay vào đây.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = state.phrasebook.map((item) => {
+        const p = PERSONAS[item.persona] || PERSONAS.shun;
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${p.badgeClass}">${p.name} (${p.level})</span>
+              <button onclick="deletePhrase('${item.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">Xóa</button>
+            </div>
+            <p class="text-sm font-bold text-slate-900 leading-relaxed">${escapeHtml(item.native_rewrite)}</p>
+            ${item.native_rewrite_vi ? `<p class="text-xs text-slate-600">${escapeHtml(item.native_rewrite_vi)}</p>` : ''}
+            ${item.rewrite_explanation ? `<p class="text-[11px] text-slate-500 italic">${escapeHtml(item.rewrite_explanation)}</p>` : ''}
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="speakPhrase('${item.id}', state.settings.speechRate)"
+                class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
+                🔊 Nghe lại
+              </button>
+              <button onclick="speakPhrase('${item.id}', getSlowRate())"
+                class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100">
+                🐢 Chậm
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Helper lookup functions for inline onclick (tránh lỗi escape chuỗi tiếng Nhật trong HTML attribute)
+    function getMsgText(msgId, kind) {
+      const m = state.session.messages.find((x) => x.id === msgId);
+      if (!m) return '';
+      if (kind === 'ja') return m.reply_ja || '';
+      if (kind === 'rewrite') return m.feedback?.native_rewrite || '';
+      return '';
+    }
+
+    function getHintJa(index) {
+      const raw = state.session.latestHints[index] || '';
+      // Lấy phần tiếng Nhật trước dấu gạch ngang hoặc ngoặc giải thích tiếng Việt
+      return raw
+        .split(/\s[—\-–]\s/)[0]
+        .replace(/\s*\([^)]*\)\s*$/, '')
+        .replace(/[_＿]+/g, 'なに')
+        .trim();
+    }
+
+    function speakPhrase(id, rate) {
+      const item = state.phrasebook.find((p) => p.id === id);
+      if (!item) return;
+      unlockSpeechSynthesis();
+      speakJapanese(item.native_rewrite, rate, item.persona || 'shun');
+    }
+
+    function scrollToBottom() {
+      const container = document.getElementById('chatContainer');
+      requestAnimationFrame(() => {
+        container.scrollTop = container.scrollHeight;
+      });
+    }
+
+    // =========================================================================
+    // 10. BOOTSTRAP
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      setupMainMicGestures();
+      renderAll();
+      if (state.session.messages.length > 0) {
+        scrollToBottom();
+      }
+    });
+  </script>
+</body>
+</html>
