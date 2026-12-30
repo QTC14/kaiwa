@@ -362,7 +362,7 @@
             class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
             Lưu cài đặt
           </button>
-          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.3</p>
+          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.4</p>
         </div>
       </div>
     </div>
@@ -921,6 +921,42 @@ Quy tắc bắt buộc:
     // --- Deepgram Flux TTS (Hayato/Ayumi) + fallback giọng trình duyệt ---
     let currentAudio = null;
     let currentAudioUrl = null;
+    // iOS Safari chỉ cho phát audio nếu phần tử audio đã được "mở khoá"
+    // trong một lần chạm của người dùng. Dùng MỘT phần tử audio chung,
+    // mở khoá ngay lần chạm đầu tiên, rồi tái sử dụng cho mọi lượt đọc.
+    // Tạo new Audio() sau khi chờ API xong sẽ bị chặn tự phát.
+    let sharedAudio = null;
+    let audioUnlocked = false;
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+
+    function getSharedAudio() {
+      if (!sharedAudio) {
+        sharedAudio = new Audio();
+        sharedAudio.preload = 'auto';
+        sharedAudio.setAttribute('playsinline', '');
+      }
+      return sharedAudio;
+    }
+
+    function unlockAudioPlayback() {
+      unlockSpeechSynthesis();
+      if (audioUnlocked) return;
+      try {
+        const audio = getSharedAudio();
+        if (!audio.paused && audio.src && !audio.src.startsWith('data:')) return;
+        audio.src = SILENT_WAV;
+        const p = audio.play();
+        if (p && p.then) {
+          p.then(() => {
+            audioUnlocked = true;
+            audio.pause();
+            audio.currentTime = 0;
+          }).catch(() => {});
+        }
+      } catch {}
+    }
+    document.addEventListener('pointerdown', unlockAudioPlayback, { capture: true });
+    document.addEventListener('touchend', unlockAudioPlayback, { capture: true });
     const deepgramAudioCache = new Map(); // key -> objectURL, tối đa 40 câu
 
     function stopCurrentSpeech() {
@@ -998,11 +1034,14 @@ Quy tắc bắt buộc:
 
       try {
         const objectUrl = await fetchDeepgramAudio(text, rate, persona);
-        const audio = new Audio(objectUrl);
-        audio.preload = 'auto';
+        const audio = getSharedAudio();
+        audio.pause();
+        audio.src = objectUrl;
+        audio.load();
         currentAudio = audio;
         currentAudioUrl = objectUrl;
         audio.onended = () => {
+          audioUnlocked = true;
           if (currentAudio === audio) currentAudio = null;
           if (onStatus) onStatus('Đã phát xong (Deepgram).');
           if (msgId && state.speakingId === msgId) {
