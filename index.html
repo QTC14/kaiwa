@@ -362,7 +362,7 @@
             class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
             Lưu cài đặt
           </button>
-          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.5</p>
+          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.7</p>
         </div>
       </div>
     </div>
@@ -387,6 +387,15 @@
         <div class="px-4 py-2.5 border-b border-slate-100 flex gap-2 shrink-0">
           <button onclick="shufflePhrasebook()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 active:scale-95 transition">🔀 Xáo trộn ôn tập</button>
           <button id="btnTogglePhraseMeaning" onclick="togglePhraseMeaning()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 active:scale-95 transition">Ẩn nghĩa để tự nhớ</button>
+        </div>
+        <div class="px-4 py-3 border-b border-slate-100 space-y-2 shrink-0">
+          <input id="inputManualPhraseJa" type="text" placeholder="Câu tiếng Nhật muốn lưu…"
+            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+          <div class="flex gap-2">
+            <input id="inputManualPhraseVi" type="text" placeholder="Nghĩa tiếng Việt (không bắt buộc)"
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300" />
+            <button onclick="addManualPhrase()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold active:scale-95 transition">＋ Lưu</button>
+          </div>
         </div>
         <div id="phrasebookList" class="flex-1 overflow-y-auto p-4 space-y-3 bottom-safe"></div>
       </div>
@@ -2112,6 +2121,100 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       renderMessagesOnly();
     }
 
+    function toggleSaveAiPhrase(msgId) {
+      const msg = state.session.messages.find((m) => m.id === msgId);
+      if (!msg || !msg.reply_ja) return;
+      const idx = state.phrasebook.findIndex((p) => p.native_rewrite === msg.reply_ja);
+      if (idx >= 0) {
+        state.phrasebook.splice(idx, 1);
+      } else {
+        state.phrasebook.unshift({
+          id: uid(),
+          native_rewrite: msg.reply_ja,
+          native_rewrite_reading: msg.reply_reading || '',
+          native_rewrite_vi: msg.reply_vi || '',
+          rewrite_explanation: state.session.topicLabel ? `Từ chủ đề: ${state.session.topicLabel}` : '',
+          persona: msg.persona || state.session.persona,
+          savedAt: Date.now(),
+        });
+        showStatus('Đã lưu vào Sổ tay câu hay ⭐');
+        setTimeout(clearStatus, 1800);
+      }
+      persistPhrasebook();
+      updatePhrasebookBadge();
+      renderMessagesOnly();
+    }
+
+    function addManualPhrase() {
+      const jaEl = document.getElementById('inputManualPhraseJa');
+      const viEl = document.getElementById('inputManualPhraseVi');
+      const ja = (jaEl.value || '').trim();
+      const vi = (viEl.value || '').trim();
+      if (!ja) { jaEl.focus(); return; }
+      if (!state.phrasebook.some((p) => p.native_rewrite === ja)) {
+        state.phrasebook.unshift({
+          id: uid(), native_rewrite: ja, native_rewrite_reading: '',
+          native_rewrite_vi: vi, rewrite_explanation: 'Tự thêm',
+          persona: state.session.persona, savedAt: Date.now(),
+        });
+        persistPhrasebook();
+        updatePhrasebookBadge();
+      }
+      jaEl.value = '';
+      viEl.value = '';
+      renderPhrasebookList();
+    }
+
+    // Bôi đen một đoạn trong câu của AI -> hiện nút lưu đúng đoạn đó.
+    let pendingSelection = null;
+    document.addEventListener('selectionchange', () => {
+      const btn = document.getElementById('btnSaveSelection');
+      if (!btn) return;
+      const sel = window.getSelection();
+      const text = sel ? sel.toString().trim() : '';
+      const anchorEl = sel && sel.anchorNode
+        ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)
+        : null;
+      const msgEl = anchorEl && anchorEl.closest ? anchorEl.closest('[data-ai-msg-id]') : null;
+      if (text.length >= 2 && msgEl) {
+        pendingSelection = { text, msgId: msgEl.getAttribute('data-ai-msg-id') };
+        btn.textContent = `⭐ Lưu đoạn đã chọn (${text.length} ký tự)`;
+        btn.classList.remove('hidden');
+      } else {
+        pendingSelection = null;
+        btn.classList.add('hidden');
+      }
+    });
+
+    function saveSelectedPhrase() {
+      if (!pendingSelection) return;
+      const { text, msgId } = pendingSelection;
+      const msg = state.session.messages.find((m) => m.id === msgId);
+      if (!state.phrasebook.some((p) => p.native_rewrite === text)) {
+        state.phrasebook.unshift({
+          id: uid(),
+          native_rewrite: text,
+          native_rewrite_reading: '',
+          native_rewrite_vi: '',
+          rewrite_explanation: msg && msg.reply_vi
+            ? `Trích từ câu: ${msg.reply_ja} — ${msg.reply_vi}`
+            : 'Đoạn tự chọn',
+          persona: (msg && msg.persona) || state.session.persona,
+          savedAt: Date.now(),
+        });
+        persistPhrasebook();
+        updatePhrasebookBadge();
+        showStatus('Đã lưu đoạn đã chọn vào Sổ tay ⭐');
+        setTimeout(clearStatus, 1800);
+      } else {
+        showStatus('Đoạn này đã có trong sổ tay rồi ⭐');
+        setTimeout(clearStatus, 1800);
+      }
+      pendingSelection = null;
+      document.getElementById('btnSaveSelection')?.classList.add('hidden');
+      window.getSelection()?.removeAllRanges();
+    }
+
     function deletePhrase(id) {
       state.phrasebook = state.phrasebook.filter((p) => p.id !== id);
       persistPhrasebook();
@@ -2527,7 +2630,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         </button>` : '';
 
       return `
-        <div class="flex items-start gap-2 max-w-[92%]">
+        <div class="flex items-start gap-2 max-w-[92%]" data-ai-msg-id="${msg.id}">
           <div class="w-7 h-7 rounded-xl shrink-0 flex items-center justify-center text-xs font-bold mt-1 ${persona.badgeClass}">
             ${persona.name[0]}
           </div>
@@ -2546,6 +2649,10 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
                 <button onclick="speakJapanese(getMsgText('${msg.id}','ja'), ${slowRate}, '${persona.id}', { msgId: '${msg.id}' })"
                   class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold active:scale-95 transition">
                   🐢 ${slowRate}x
+                </button>
+                <button onclick="toggleSaveAiPhrase('${msg.id}')" title="Lưu câu này vào sổ tay" aria-label="Lưu câu này vào sổ tay"
+                  class="px-2 py-1 rounded-lg ${isPhraseSaved(msg.reply_ja) ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-500'} hover:bg-amber-50 text-[13px] font-semibold active:scale-95 transition">
+                  ${isPhraseSaved(msg.reply_ja) ? '★' : '☆'}
                 </button>
               </div>
             </div>
@@ -2855,5 +2962,9 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       }
     });
   </script>
+    <button id="btnSaveSelection" onclick="saveSelectedPhrase()"
+      class="hidden fixed left-1/2 -translate-x-1/2 bottom-28 z-40 px-4 py-2.5 rounded-full bg-amber-500 text-white text-sm font-bold shadow-xl active:scale-95 transition">
+      ⭐ Lưu đoạn đã chọn
+    </button>
 </body>
 </html>
