@@ -292,8 +292,8 @@
             <div class="flex flex-wrap gap-1.5 mt-1.5">
               <button type="button" onclick="document.getElementById('inputModelId').value='gemini-3.5-flash-lite'"
                 class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700">gemini-3.5-flash-lite</button>
-              <button type="button" onclick="document.getElementById('inputModelId').value='gemini-3.5-flash'"
-                class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700">gemini-3.5-flash</button>
+              <button type="button" onclick="document.getElementById('inputModelId').value='gemini-3.1-flash-lite'"
+                class="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700">gemini-3.1-flash-lite</button>
             </div>
             <p class="text-[11px] text-slate-500 mt-1">Tự đặt thinking tối thiểu (<code class="bg-slate-100 px-1 rounded">thinkingLevel: minimal</code>) để giảm độ trễ khi luyện phản xạ.</p>
           </div>
@@ -362,7 +362,7 @@
             class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
             Lưu cài đặt
           </button>
-          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.4</p>
+          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.5</p>
         </div>
       </div>
     </div>
@@ -1482,9 +1482,9 @@ Quy tắc bắt buộc:
 
       // Danh sách thử lần lượt: model chạy được gần nhất, model đã chọn,
       // rồi model dự phòng còn lại trong cặp flash-lite/flash.
-      const backupModel = chosenModel.includes('flash-lite')
-        ? 'gemini-3.5-flash'
-        : 'gemini-3.5-flash-lite';
+      const backupModel = chosenModel === 'gemini-3.1-flash-lite'
+        ? 'gemini-3.5-flash-lite'
+        : 'gemini-3.1-flash-lite';
       const modelQueue = [...new Set(
         [lastWorkingGeminiModel, chosenModel, backupModel].filter(Boolean)
       )];
@@ -1619,6 +1619,41 @@ Quy tắc bắt buộc:
       }
     }
 
+
+    // Câu mở đầu viết sẵn: bấm chủ đề là nghe ngay, không tốn lượt gọi Gemini
+    // (free tier bị giới hạn lượt/phút nên tiết kiệm được lượt nào hay lượt đó).
+    const OPENING_LINES = {
+      konbini: { ja: 'いらっしゃいませ！温めますか？', reading: 'いらっしゃいませ！あたためますか？', vi: 'Chào mừng quý khách! Món này có hâm nóng không ạ?',
+        hints: [{ idea_vi: 'Đồng ý hâm nóng', keywords_ja: ['はい', 'お願いします'], frame_ja: 'はい、＿＿お願いします。', frame_vi: 'Vâng, làm ơn hâm nóng giúp tôi.' },
+                { idea_vi: 'Không cần hâm', keywords_ja: ['大丈夫', 'そのまま'], frame_ja: '大丈夫です。そのままで＿＿。', frame_vi: 'Không cần đâu, để nguyên vậy ạ.' }] },
+      supermarket: { ja: 'いらっしゃいませ。何かお探しですか？', reading: 'いらっしゃいませ。なにかおさがしですか？', vi: 'Chào mừng quý khách. Anh/chị đang tìm món gì ạ?',
+        hints: [{ idea_vi: 'Hỏi món đồ ở đâu', keywords_ja: ['すみません', 'どこ'], frame_ja: 'すみません、＿＿はどこですか？', frame_vi: 'Xin lỗi, món ... ở đâu ạ?' }] },
+      directions: { ja: 'こんにちは。どちらへ行きますか？', reading: 'こんにちは。どちらへいきますか？', vi: 'Xin chào. Bạn định đi đâu vậy?',
+        hints: [{ idea_vi: 'Hỏi đường tới ga', keywords_ja: ['駅', '行き方'], frame_ja: 'すみません、＿＿駅はどう行きますか？', frame_vi: 'Xin lỗi, đi tới ga ... thế nào ạ?' }] },
+      booking: { ja: 'はい、ご予約ですね。いつがよろしいですか？', reading: 'はい、ごよやくですね。いつがよろしいですか？', vi: 'Vâng, đặt lịch hẹn ạ. Anh/chị muốn vào lúc nào?',
+        hints: [{ idea_vi: 'Nói ngày giờ muốn đặt', keywords_ja: ['明日', '時'], frame_ja: '明日の＿＿時に予約したいです。', frame_vi: 'Tôi muốn đặt vào ... giờ ngày mai.' }] },
+      late: { ja: 'もしもし、どうしましたか？', reading: 'もしもし、どうしましたか？', vi: 'Alo, có chuyện gì vậy?',
+        hints: [{ idea_vi: 'Xin lỗi và báo đến muộn', keywords_ja: ['すみません', '遅れます'], frame_ja: 'すみません、＿＿分ぐらい遅れます。', frame_vi: 'Xin lỗi, tôi sẽ đến muộn khoảng ... phút.' }] },
+      help: { ja: 'どうしましたか？大丈夫ですか？', reading: 'どうしましたか？だいじょうぶですか？', vi: 'Bạn sao vậy? Có ổn không?',
+        hints: [{ idea_vi: 'Nhờ giúp một việc', keywords_ja: ['すみません', '手伝って'], frame_ja: 'すみません、ちょっと＿＿を手伝ってください。', frame_vi: 'Xin lỗi, làm ơn giúp tôi việc ... một chút.' }] },
+      clinic: { ja: 'こんにちは。今日はどうしましたか？', reading: 'こんにちは。きょうはどうしましたか？', vi: 'Xin chào. Hôm nay anh/chị bị làm sao vậy?',
+        hints: [{ idea_vi: 'Nói chỗ đau', keywords_ja: ['痛い', '昨日から'], frame_ja: '昨日から＿＿が痛いです。', frame_vi: 'Từ hôm qua tôi bị đau ...' }] },
+      postoffice: { ja: 'いらっしゃいませ。荷物を送りますか？', reading: 'いらっしゃいませ。にもつをおくりますか？', vi: 'Chào mừng quý khách. Anh/chị gửi bưu kiện ạ?',
+        hints: [{ idea_vi: 'Muốn gửi gói đồ này', keywords_ja: ['これ', '送りたい'], frame_ja: 'はい、これを＿＿へ送りたいです。', frame_vi: 'Vâng, tôi muốn gửi cái này tới ...' }] },
+      morning: { ja: 'おはよう！朝ごはんはもう食べた？', reading: 'おはよう！あさごはんはもうたべた？', vi: 'Chào buổi sáng! Cậu ăn sáng chưa?',
+        hints: [{ idea_vi: 'Đã ăn rồi / chưa ăn', keywords_ja: ['もう', 'まだ'], frame_ja: 'もう＿＿を食べました。', frame_vi: 'Tôi ăn ... rồi.' }] },
+      weekend: { ja: '週末は何をしたの？', reading: 'しゅうまつはなにをしたの？', vi: 'Cuối tuần cậu đã làm gì vậy?',
+        hints: [{ idea_vi: 'Kể việc đã làm', keywords_ja: ['家で', '休みました'], frame_ja: '週末は＿＿しました。', frame_vi: 'Cuối tuần tôi đã ...' }] },
+      obsession: { ja: '最近、何にハマってる？', reading: 'さいきん、なににはまってる？', vi: 'Dạo này cậu đang mê cái gì vậy?',
+        hints: [{ idea_vi: 'Nói thứ đang mê', keywords_ja: ['最近', 'ハマって'], frame_ja: '最近＿＿にハマっています。', frame_vi: 'Dạo này tôi đang mê ...' }] },
+      food: { ja: '今日は何を食べたい気分？', reading: 'きょうはなにをたべたいきぶん？', vi: 'Hôm nay cậu đang thèm ăn món gì?',
+        hints: [{ idea_vi: 'Nói món muốn ăn', keywords_ja: ['食べたい', 'ラーメン'], frame_ja: '今日は＿＿が食べたいです。', frame_vi: 'Hôm nay tôi muốn ăn ...' }] },
+      annoyance: { ja: '最近、ちょっと面倒くさいことある？', reading: 'さいきん、ちょっとめんどうくさいことある？', vi: 'Dạo này có chuyện gì hơi phiền phức không?',
+        hints: [{ idea_vi: 'Kể chuyện phiền', keywords_ja: ['電車', '混んで'], frame_ja: '＿＿がちょっと面倒くさいです。', frame_vi: 'Việc ... hơi phiền.' }] },
+      free: { ja: 'やっほー！今日はどんな一日だった？', reading: 'やっほー！きょうはどんな一日だった？', vi: 'Hê lô! Hôm nay của cậu thế nào?',
+        hints: [{ idea_vi: 'Kể hôm nay thế nào', keywords_ja: ['今日は', '忙しかった'], frame_ja: '今日は＿＿でした。', frame_vi: 'Hôm nay tôi ...' }] },
+    };
+
     async function startTopicConversation(topicId) {
       if (state.loadingMessage) return;
       if (!state.apiKey) {
@@ -1643,6 +1678,23 @@ Quy tắc bắt buộc:
       state.hintOpen = false;
       state.hintLevel = 1;
       renderAll();
+
+      // Có câu mở đầu viết sẵn thì dùng ngay, khỏi chờ Gemini.
+      const canned = OPENING_LINES[topic.id];
+      if (canned) {
+        const aiMsg = {
+          id: uid(), role: 'ai', persona: persona.id,
+          reply_ja: canned.ja, reply_reading: canned.reading, reply_vi: canned.vi,
+          createdAt: Date.now(),
+        };
+        state.session.messages = [aiMsg];
+        state.session.latestHints = canned.hints || [];
+        persistSession();
+        clearStatus();
+        renderAll();
+        speakJapanese(canned.ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
+        return;
+      }
 
       showStatus(`${persona.name} đang mở lời chủ đề "${topic.vi}"...`);
 
