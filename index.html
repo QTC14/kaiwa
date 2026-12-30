@@ -2,12 +2,14 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Kaiwa Reflex — luyện phản xạ tiếng Nhật với Shun và Layla" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#f8fafc" />
   <title>Kaiwa Reflex — Luyện Phản Xạ Tiếng Nhật</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Ghim phiên bản Tailwind để tránh CDN tự đổi hành vi. API key không nằm trong file này. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -97,7 +99,7 @@
 
         <!-- Action Icons -->
         <div class="flex items-center gap-1.5">
-          <button onclick="handleNewChat()" title="Hội thoại mới"
+          <button onclick="handleNewChat()" title="Hội thoại mới" aria-label="Hội thoại mới"
             class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1 text-xs font-medium">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -105,7 +107,7 @@
             <span class="hidden sm:inline">Mới</span>
           </button>
 
-          <button onclick="openPhrasebook()" title="Sổ tay câu hay"
+          <button onclick="openPhrasebook()" title="Sổ tay câu hay" aria-label="Mở sổ tay câu hay"
             class="relative p-2 rounded-xl text-slate-600 hover:bg-amber-50 hover:text-amber-600 active:scale-95 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
@@ -113,7 +115,7 @@
             <span id="phrasebookBadge" class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
           </button>
 
-          <button onclick="openSettings()" title="Cài đặt"
+          <button onclick="openSettings()" title="Cài đặt" aria-label="Mở cài đặt"
             class="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -224,7 +226,7 @@
     </footer>
 
     <!-- ================= SETTINGS MODAL ================= -->
-    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div id="settingsModal" role="dialog" aria-modal="true" aria-label="Cài đặt" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center">
       <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90dvh] overflow-y-auto bottom-safe">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-base font-bold text-slate-900">Cài đặt</h2>
@@ -248,7 +250,25 @@
                 Hiện
               </button>
             </div>
-            <p class="text-[11px] text-slate-500 mt-1">Lưu cục bộ trong <code class="bg-slate-100 px-1 rounded">localStorage</code> trên máy bạn, gọi thẳng tới Google Gemini API.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Lưu cục bộ trong <code class="bg-slate-100 px-1 rounded">localStorage</code> trên máy bạn, gọi thẳng tới Google Gemini API. Nên giới hạn key theo website <code class="bg-slate-100 px-1 rounded">qtc14.github.io</code> trong Google AI Studio/Cloud.</p>
+          </div>
+
+          <!-- Deepgram API Key (tuỳ chọn) -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Deepgram API Key <span class="font-medium text-slate-400">(tuỳ chọn)</span></label>
+            <input id="inputDeepgramKey" type="password" autocomplete="off" spellcheck="false"
+              placeholder="Dán key Deepgram để dùng giọng Hayato / Ayumi"
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            <p class="text-[11px] text-slate-500 mt-1">Shun dùng <code class="bg-slate-100 px-1 rounded">flux-hayato-ja</code>, Layla dùng <code class="bg-slate-100 px-1 rounded">flux-ayumi-ja</code>. Không có key hoặc Deepgram lỗi, app tự quay về giọng trình duyệt.</p>
+          </div>
+
+          <!-- Difficulty -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Mức độ hội thoại</label>
+            <select id="inputLevel" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="easy">Vừa sức N5–N4 — câu ngắn, từ quen thuộc</option>
+              <option value="challenge">Thử thách — đúng mức Shun N4–N3 / Layla N3–N2</option>
+            </select>
           </div>
 
           <!-- Model ID -->
@@ -291,6 +311,18 @@
             </label>
           </div>
 
+          <!-- Reading / furigana line -->
+          <div class="flex items-center justify-between gap-3 py-2 px-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <div>
+              <p class="text-xs font-bold text-slate-800">Hiện cách đọc hiragana</p>
+              <p class="text-[11px] text-slate-500">Hiện dòng đọc dưới chữ Nhật khi bạn mở phụ đề.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="inputShowReading" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
           <!-- Test TTS -->
           <div class="space-y-1.5 pt-1">
             <button type="button" onclick="testTtsVoice()"
@@ -301,17 +333,30 @@
             <p id="ttsVoiceInfo" class="text-[11px] text-slate-500 min-h-[16px]"></p>
           </div>
 
+          <!-- Data management -->
+          <div class="pt-1">
+            <p class="text-xs font-bold text-slate-700 mb-1.5">Dữ liệu học</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportLearningData()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 active:scale-95 transition">Xuất JSON</button>
+              <button type="button" onclick="document.getElementById('importDataFile').click()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 active:scale-95 transition">Nhập JSON</button>
+              <button type="button" onclick="deleteAllLocalData()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 active:scale-95 transition">Xoá key & dữ liệu</button>
+              <input id="importDataFile" type="file" accept="application/json,.json" class="hidden" onchange="importLearningData(event)" />
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">File xuất gồm hội thoại, sổ tay và cài đặt học — không chứa API key.</p>
+          </div>
+
           <!-- Save Button -->
           <button type="button" onclick="saveSettings()"
             class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
             Lưu cài đặt
           </button>
+          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.0</p>
         </div>
       </div>
     </div>
 
     <!-- ================= PHRASEBOOK DRAWER ================= -->
-    <div id="phrasebookDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex justify-end">
+    <div id="phrasebookDrawer" role="dialog" aria-modal="true" aria-label="Sổ tay câu hay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex justify-end">
       <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
         <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between shrink-0" style="padding-top: calc(0.875rem + var(--safe-top));">
           <div class="flex items-center gap-2">
@@ -327,12 +372,16 @@
             </svg>
           </button>
         </div>
+        <div class="px-4 py-2.5 border-b border-slate-100 flex gap-2 shrink-0">
+          <button onclick="shufflePhrasebook()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 active:scale-95 transition">🔀 Xáo trộn ôn tập</button>
+          <button id="btnTogglePhraseMeaning" onclick="togglePhraseMeaning()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 active:scale-95 transition">Ẩn nghĩa để tự nhớ</button>
+        </div>
         <div id="phrasebookList" class="flex-1 overflow-y-auto p-4 space-y-3 bottom-safe"></div>
       </div>
     </div>
 
     <!-- ================= CONFIRM MODAL ================= -->
-    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="confirmModal" role="alertdialog" aria-modal="true" aria-label="Xác nhận" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl">
         <h3 id="confirmTitle" class="text-sm font-bold text-slate-900 mb-1.5">Xác nhận</h3>
         <p id="confirmBody" class="text-xs text-slate-600 leading-relaxed mb-4"></p>
@@ -351,6 +400,7 @@
     // =========================================================================
     const STORAGE_KEYS = {
       API_KEY: 'kaiwa_api_key',
+      DEEPGRAM_KEY: 'kaiwa_deepgram_key',
       MODEL: 'kaiwa_model',
       SETTINGS: 'kaiwa_settings',
       SESSION: 'kaiwa_session',
@@ -358,12 +408,22 @@
     };
 
     const TOPICS = [
-      { id: 'morning', ja: '朝ルーティン', vi: 'Thói quen buổi sáng', emoji: '☀️' },
-      { id: 'weekend', ja: '週末の過ごし方', vi: 'Cuối tuần', emoji: '🌿' },
-      { id: 'obsession', ja: '最近ハマってること', vi: 'Dạo này đang mê gì', emoji: '🎧' },
-      { id: 'food', ja: 'ご飯・料理', vi: 'Đồ ăn / Nấu nướng', emoji: '🍜' },
-      { id: 'annoyance', ja: 'ちょっと面倒くさいこと', vi: 'Chuyện vặt thấy phiền', emoji: '😮‍💨' },
-      { id: 'free', ja: 'フリートーク', vi: 'Nói chuyện tự do', emoji: '💬' },
+      // Roleplay đời sống ở Nhật — nhân vật đóng vai người đối diện, có nhiệm vụ rõ ràng.
+      { id: 'konbini', category: 'life', ja: 'コンビニで買い物', vi: 'Mua đồ ở konbini', emoji: '🏪', mission: 'Mua một món đồ, trả lời câu hỏi hâm nóng/lấy túi và thanh toán xong.' },
+      { id: 'supermarket', category: 'life', ja: 'スーパーで探し物', vi: 'Tìm đồ trong siêu thị', emoji: '🛒', mission: 'Hỏi nhân viên món đồ nằm ở đâu và xác nhận lại vị trí.' },
+      { id: 'directions', category: 'life', ja: '道を聞く', vi: 'Hỏi đường', emoji: '🧭', mission: 'Hỏi đường tới ga/bưu điện và nhắc lại được hướng đi chính.' },
+      { id: 'booking', category: 'life', ja: '予約する', vi: 'Đặt lịch hẹn', emoji: '📅', mission: 'Đặt lịch cắt tóc hoặc khám, chốt được ngày giờ và tên.' },
+      { id: 'late', category: 'life', ja: '遅れる電話', vi: 'Gọi điện báo muộn', emoji: '📞', mission: 'Báo mình đến muộn khoảng bao lâu, xin lỗi và nói giờ dự kiến tới.' },
+      { id: 'help', category: 'life', ja: '助けを求める', vi: 'Nhờ giúp đỡ', emoji: '🙏', mission: 'Giải thích ngắn gọn mình đang gặp vấn đề gì và nhờ người kia giúp.' },
+      { id: 'clinic', category: 'life', ja: '病院で症状を伝える', vi: 'Nói triệu chứng ở phòng khám', emoji: '🏥', mission: 'Nói mình đau/mệt ở đâu, từ khi nào và có sốt hay không.' },
+      { id: 'postoffice', category: 'life', ja: '郵便局で荷物を送る', vi: 'Gửi đồ ở bưu điện', emoji: '📦', mission: 'Gửi một gói đồ, hỏi giá và thời gian giao dự kiến.' },
+      // Trò chuyện tự nhiên.
+      { id: 'morning', category: 'talk', ja: '朝ルーティン', vi: 'Thói quen buổi sáng', emoji: '☀️' },
+      { id: 'weekend', category: 'talk', ja: '週末の過ごし方', vi: 'Cuối tuần', emoji: '🌿' },
+      { id: 'obsession', category: 'talk', ja: '最近ハマってること', vi: 'Dạo này đang mê gì', emoji: '🎧' },
+      { id: 'food', category: 'talk', ja: 'ご飯・料理', vi: 'Đồ ăn / Nấu nướng', emoji: '🍜' },
+      { id: 'annoyance', category: 'talk', ja: 'ちょっと面倒くさいこと', vi: 'Chuyện vặt thấy phiền', emoji: '😮‍💨' },
+      { id: 'free', category: 'talk', ja: 'フリートーク', vi: 'Nói chuyện tự do', emoji: '💬' },
     ];
 
     const PERSONAS = {
@@ -372,6 +432,7 @@
         name: 'Shun',
         level: 'N4–N3',
         gender: 'male',
+        deepgramVoice: 'flux-hayato-ja',
         badgeClass: 'bg-indigo-100 text-indigo-700',
         desc: 'Thân thiện, rõ ràng, hay thả aizuchi khích lệ (へえ、そうなんだ / なるほどね) và hỏi nối tiếp nhẹ nhàng.',
         systemPrompt: `Bạn là Shun, một người bạn Nhật Bản nam tính cách thân thiện, ấm áp, nói chuyện trình độ N4–N3 để giúp người học luyện phản xạ kaiwa tiếng Nhật tự nhiên.
@@ -384,7 +445,7 @@ Phong cách nói của Shun:
 Quy tắc bắt buộc:
 - reply_ja chỉ dài 2–4 câu, TUYỆT ĐỐI không sửa lỗi hay dạy ngữ pháp trong reply_ja.
 - Luôn kết thúc reply_ja bằng đúng 1 câu hỏi mở nhẹ nhàng để kéo hội thoại tiếp.
-- Toàn bộ chữ Nhật (reply_ja, user_transcript, native_rewrite, next_hints) viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji.
+- reply_ja, user_transcript và native_rewrite viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji; cách đọc hiragana để riêng ở các trường *_reading. next_hints là gợi ý 3 nấc có cấu trúc theo schema.
 - Khi nghe audio của người dùng: hãy lắng nghe kỹ phát âm, trường âm, trợ từ, ngắt nghỉ. Nếu audio chỉ toàn tạp âm, im lặng, hoặc không thể nghe ra ý tiếng Nhật rõ ràng, đặt audio_unclear = true và giải thích nhẹ nhàng để người dùng thu lại.`
       },
       layla: {
@@ -392,6 +453,7 @@ Quy tắc bắt buộc:
         name: 'Layla',
         level: 'N3–N2',
         gender: 'female',
+        deepgramVoice: 'flux-ayumi-ja',
         badgeClass: 'bg-rose-100 text-rose-700',
         desc: 'Gần gũi kiểu podcast đời thường, pha trộn tự nhiên です/ます và đuôi mềm (〜かな, 〜って感じ) cùng từ đệm tự nhiên.',
         systemPrompt: `Bạn là Layla, một cô bạn Nhật Bản gần gũi kiểu host podcast trò chuyện đời thường, nói chuyện trình độ N3–N2 để giúp người học luyện phản xạ kaiwa tự nhiên.
@@ -403,19 +465,31 @@ Phong cách nói của Layla:
 Quy tắc bắt buộc:
 - reply_ja chỉ dài 2–4 câu, TUYỆT ĐỐI không sửa lỗi hay dạy ngữ pháp trong reply_ja.
 - Luôn kết thúc reply_ja bằng đúng 1 câu hỏi mở nhẹ nhàng, tự nhiên.
-- Toàn bộ chữ Nhật (reply_ja, user_transcript, native_rewrite, next_hints) viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji.
+- reply_ja, user_transcript và native_rewrite viết bằng tiếng Nhật tự nhiên KHÔNG kèm furigana trong ngoặc hay romaji; cách đọc hiragana để riêng ở các trường *_reading. next_hints là gợi ý 3 nấc có cấu trúc theo schema.
 - Khi nghe audio của người dùng: hãy lắng nghe kỹ phát âm, trường âm, trợ từ, ngắt nghỉ. Nếu audio chỉ toàn tạp âm, im lặng, hoặc không thể nghe ra ý tiếng Nhật rõ ràng, đặt audio_unclear = true và nhắc người dùng thu lại.`
       }
+    };
+
+    const HINT_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        idea_vi: { type: 'STRING' },
+        keywords_ja: { type: 'ARRAY', items: { type: 'STRING' } },
+        frame_ja: { type: 'STRING' },
+        frame_vi: { type: 'STRING' }
+      },
+      required: ['idea_vi', 'keywords_ja', 'frame_ja', 'frame_vi']
     };
 
     const OPENING_SCHEMA = {
       type: 'OBJECT',
       properties: {
         reply_ja: { type: 'STRING' },
+        reply_reading: { type: 'STRING' },
         reply_vi: { type: 'STRING' },
-        next_hints: { type: 'ARRAY', items: { type: 'STRING' } }
+        next_hints: { type: 'ARRAY', items: HINT_SCHEMA }
       },
-      required: ['reply_ja', 'reply_vi', 'next_hints']
+      required: ['reply_ja', 'reply_reading', 'reply_vi', 'next_hints']
     };
 
     const MAIN_TURN_SCHEMA = {
@@ -424,21 +498,24 @@ Quy tắc bắt buộc:
         audio_unclear: { type: 'BOOLEAN' },
         user_transcript: { type: 'STRING' },
         reply_ja: { type: 'STRING' },
+        reply_reading: { type: 'STRING' },
         reply_vi: { type: 'STRING' },
         feedback: {
           type: 'OBJECT',
           properties: {
+            main_point_vi: { type: 'STRING' },
             pronunciation_note: { type: 'STRING' },
             grammar_nuance: { type: 'STRING' },
             native_rewrite: { type: 'STRING' },
+            native_rewrite_reading: { type: 'STRING' },
             native_rewrite_vi: { type: 'STRING' },
             rewrite_explanation: { type: 'STRING' }
           },
-          required: ['pronunciation_note', 'grammar_nuance', 'native_rewrite', 'native_rewrite_vi', 'rewrite_explanation']
+          required: ['main_point_vi', 'pronunciation_note', 'grammar_nuance', 'native_rewrite', 'native_rewrite_reading', 'native_rewrite_vi', 'rewrite_explanation']
         },
-        next_hints: { type: 'ARRAY', items: { type: 'STRING' } }
+        next_hints: { type: 'ARRAY', items: HINT_SCHEMA }
       },
-      required: ['audio_unclear', 'user_transcript', 'reply_ja', 'reply_vi', 'feedback', 'next_hints']
+      required: ['audio_unclear', 'user_transcript', 'reply_ja', 'reply_reading', 'reply_vi', 'feedback', 'next_hints']
     };
 
     const SHADOWING_SCHEMA = {
@@ -465,27 +542,42 @@ Quy tắc bắt buộc:
     }
 
     const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const MAX_SESSION_MESSAGES = 60;
+    const MAX_PHRASEBOOK_ITEMS = 300;
+    const MAX_RECORDING_MS = 90000;
+    const GEMINI_TIMEOUT_MS = 45000;
+
+    function storageGet(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function storageSet(key, value) {
+      try { localStorage.setItem(key, value); return true; } catch { return false; }
+    }
+    function storageRemove(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
 
     const state = {
-      apiKey: localStorage.getItem(STORAGE_KEYS.API_KEY) || '',
+      apiKey: storageGet(STORAGE_KEYS.API_KEY) || '',
+      deepgramKey: storageGet(STORAGE_KEYS.DEEPGRAM_KEY) || '',
       model: (() => {
-        const saved = localStorage.getItem(STORAGE_KEYS.MODEL);
+        const saved = storageGet(STORAGE_KEYS.MODEL);
         if (!saved || saved.startsWith('gemini-2.5')) {
           if (saved) {
-            localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+            storageSet(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
           }
           return DEFAULT_MODEL;
         }
         return saved;
       })(),
       settings: Object.assign(
-        { speechRate: 1.0, hideSubtitleDefault: true },
-        safeJsonParse(localStorage.getItem(STORAGE_KEYS.SETTINGS), {})
+        { speechRate: 1.0, hideSubtitleDefault: true, level: 'easy', showReading: true },
+        safeJsonParse(storageGet(STORAGE_KEYS.SETTINGS), {})
       ),
       session: (() => {
         const s = Object.assign(
           { persona: 'shun', topicId: null, topicLabel: null, messages: [], latestHints: [] },
-          safeJsonParse(localStorage.getItem(STORAGE_KEYS.SESSION), {})
+          safeJsonParse(storageGet(STORAGE_KEYS.SESSION), {})
         );
         if (!PERSONAS[s.persona]) s.persona = 'shun';
         if (!Array.isArray(s.messages)) s.messages = [];
@@ -493,7 +585,7 @@ Quy tắc bắt buộc:
         return s;
       })(),
       phrasebook: (() => {
-        const pb = safeJsonParse(localStorage.getItem(STORAGE_KEYS.PHRASEBOOK), []);
+        const pb = safeJsonParse(storageGet(STORAGE_KEYS.PHRASEBOOK), []);
         return Array.isArray(pb) ? pb : [];
       })(),
       // Runtime UI state (non-persisted)
@@ -508,20 +600,45 @@ Quy tắc bắt buộc:
       confirmResolve: null,
       shadowingActiveMsgId: null, // which feedback card is recording/checking shadowing
       shadowingStatus: null, // 'recording' | 'checking'
+      pendingRetry: null, // { kind, msgId, base64Audio, mimeType } — giữ audio để thử lại khi API lỗi
+      hintLevel: 1,
+      deepgramUnavailable: false,
+      phrasebookHideMeaning: false,
+      phrasebookOrder: null,
     };
 
     function persistSession() {
-      localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
+      if (state.session.messages.length > MAX_SESSION_MESSAGES) {
+        state.session.messages = state.session.messages.slice(-MAX_SESSION_MESSAGES);
+      }
+      if (!storageSet(STORAGE_KEYS.SESSION, JSON.stringify(state.session))) {
+        // Đầy bộ nhớ: cắt bớt hội thoại cũ rồi thử lại một lần, không để lỗi lưu trữ phá lượt học.
+        state.session.messages = state.session.messages.slice(-20);
+        storageSet(STORAGE_KEYS.SESSION, JSON.stringify(state.session));
+      }
     }
 
     function persistPhrasebook() {
-      localStorage.setItem(STORAGE_KEYS.PHRASEBOOK, JSON.stringify(state.phrasebook));
+      if (state.phrasebook.length > MAX_PHRASEBOOK_ITEMS) {
+        state.phrasebook = state.phrasebook.slice(0, MAX_PHRASEBOOK_ITEMS);
+      }
+      storageSet(STORAGE_KEYS.PHRASEBOOK, JSON.stringify(state.phrasebook));
     }
 
     function persistSettings() {
-      localStorage.setItem(STORAGE_KEYS.API_KEY, state.apiKey);
-      localStorage.setItem(STORAGE_KEYS.MODEL, state.model);
-      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      storageSet(STORAGE_KEYS.API_KEY, state.apiKey);
+      storageSet(STORAGE_KEYS.DEEPGRAM_KEY, state.deepgramKey);
+      storageSet(STORAGE_KEYS.MODEL, state.model);
+      storageSet(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+    }
+
+    function difficultyPrompt() {
+      if (state.settings.level === 'challenge') return '';
+      return `\nMức độ hiện tại: người học khoảng N5–N4. Ưu tiên câu ngắn 1–2 câu, từ vựng quen thuộc, một ý mỗi câu; tránh thành ngữ và cấu trúc N2. Vẫn giữ tính cách nhân vật nhưng nói chậm rãi, rõ ràng trong cách chọn từ.`;
+    }
+
+    function personaSystemPrompt(persona) {
+      return persona.systemPrompt + difficultyPrompt();
     }
 
     // =========================================================================
@@ -668,7 +785,7 @@ Quy tắc bắt buộc:
      * @param {string} persona
      * @param {object} opts { msgId?: string, isAutoplay?: boolean }
      */
-    function speakJapanese(text, rate = state.settings.speechRate, persona = state.session.persona, opts = {}) {
+    function speakWithBrowserVoice(text, rate = state.settings.speechRate, persona = state.session.persona, opts = {}) {
       const { msgId = null, isAutoplay = false, onStatus = null } = opts;
       if (!text || !('speechSynthesis' in window)) {
         if (onStatus) onStatus('Trình duyệt không hỗ trợ speechSynthesis.');
@@ -755,6 +872,133 @@ Quy tắc bắt buộc:
       }
     }
 
+
+    // --- Deepgram Flux TTS (Hayato/Ayumi) + fallback giọng trình duyệt ---
+    let currentAudio = null;
+    let currentAudioUrl = null;
+    const deepgramAudioCache = new Map(); // key -> objectURL, tối đa 40 câu
+
+    function stopCurrentSpeech() {
+      if (currentAudio) {
+        try { currentAudio.pause(); } catch {}
+        currentAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+    }
+
+    function clampDeepgramSpeed(rate) {
+      const r = Math.max(0.85, Math.min(1.15, Number(rate) || 1.0));
+      return Math.round(r / 0.05) * 0.05;
+    }
+
+    async function fetchDeepgramAudio(text, rate, persona) {
+      const voice = (PERSONAS[persona] || PERSONAS.shun).deepgramVoice;
+      const speed = clampDeepgramSpeed(rate).toFixed(2);
+      const cacheKey = `${voice}|${speed}|${text}`;
+      if (deepgramAudioCache.has(cacheKey)) return deepgramAudioCache.get(cacheKey);
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const url = `https://api.deepgram.com/v2/speak?model=${encodeURIComponent(voice)}&encoding=mp3&speed=${speed}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Token ${state.deepgramKey.trim()}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ text }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Deepgram HTTP ${res.status}`);
+        const blob = await res.blob();
+        if (!blob.size) throw new Error('Deepgram trả audio rỗng');
+        const objectUrl = URL.createObjectURL(blob);
+        deepgramAudioCache.set(cacheKey, objectUrl);
+        if (deepgramAudioCache.size > 40) {
+          const oldestKey = deepgramAudioCache.keys().next().value;
+          URL.revokeObjectURL(deepgramAudioCache.get(oldestKey));
+          deepgramAudioCache.delete(oldestKey);
+        }
+        return objectUrl;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    /**
+     * Điểm vào duy nhất cho mọi lượt đọc: ưu tiên Deepgram nếu có key,
+     * lỗi bất kỳ (kể cả CORS) thì tự quay về giọng trình duyệt.
+     */
+    async function speakJapanese(text, rate = state.settings.speechRate, persona = state.session.persona, opts = {}) {
+      const { msgId = null, isAutoplay = false, onStatus = null, forceDeepgram = false } = opts;
+      if (!text) return;
+      stopCurrentSpeech();
+
+      const canDeepgram = Boolean(state.deepgramKey && state.deepgramKey.trim())
+        && (forceDeepgram || !state.deepgramUnavailable);
+      if (!canDeepgram) {
+        speakWithBrowserVoice(text, rate, persona, opts);
+        return;
+      }
+
+      if (msgId) {
+        state.speakingId = msgId;
+        if (!isAutoplay) delete state.autoplayBlockedMap[msgId];
+        renderMessagesOnly();
+      }
+      if (onStatus) onStatus('Đang gọi giọng Deepgram...');
+
+      try {
+        const objectUrl = await fetchDeepgramAudio(text, rate, persona);
+        const audio = new Audio(objectUrl);
+        audio.preload = 'auto';
+        currentAudio = audio;
+        currentAudioUrl = objectUrl;
+        audio.onended = () => {
+          if (currentAudio === audio) currentAudio = null;
+          if (onStatus) onStatus('Đã phát xong (Deepgram).');
+          if (msgId && state.speakingId === msgId) {
+            state.speakingId = null;
+            renderMessagesOnly();
+          }
+        };
+        audio.onerror = () => {
+          if (currentAudio === audio) currentAudio = null;
+          if (msgId && state.speakingId === msgId) {
+            state.speakingId = null;
+            renderMessagesOnly();
+          }
+        };
+        await audio.play();
+        if (onStatus) onStatus('Đang đọc (Deepgram)...');
+        if (msgId) {
+          delete state.autoplayBlockedMap[msgId];
+          state.speakingId = msgId;
+          renderMessagesOnly();
+        }
+      } catch (err) {
+        const isPlayBlock = err && err.name === 'NotAllowedError';
+        if (isPlayBlock && msgId) {
+          // Audio đã tải xong nhưng trình duyệt chặn phát: giữ nút chạm để nghe, không tắt Deepgram.
+          state.autoplayBlockedMap[msgId] = true;
+          if (state.speakingId === msgId) state.speakingId = null;
+          renderMessagesOnly();
+          return;
+        }
+        if (isPlayBlock) {
+          speakWithBrowserVoice(text, rate, persona, opts);
+          return;
+        }
+        // Lỗi key/mạng/CORS: tắt Deepgram cho phiên này để không chờ lặp lại, dùng giọng trình duyệt.
+        state.deepgramUnavailable = true;
+        if (onStatus) onStatus('Deepgram không dùng được lúc này, chuyển sang giọng trình duyệt...');
+        speakWithBrowserVoice(text, rate, persona, opts);
+      }
+    }
+
     function testTtsVoice() {
       const infoEl = document.getElementById('ttsVoiceInfo');
       if (!('speechSynthesis' in window)) {
@@ -765,6 +1009,17 @@ Quy tắc bắt buộc:
       const sample = p === 'shun'
         ? 'こんにちは！シュンです。今日も楽しく日本語を話しましょうね。'
         : 'やっほー、レイラだよ。今日はどんな一日だったかな？';
+      const typedDeepgramKey = document.getElementById('inputDeepgramKey').value.trim();
+      if (typedDeepgramKey) {
+        state.deepgramKey = typedDeepgramKey;
+        state.deepgramUnavailable = false;
+        infoEl.textContent = 'Đang thử giọng Deepgram...';
+        speakJapanese(sample, state.settingsDraftSpeed, p, {
+          forceDeepgram: true,
+          onStatus: (msg) => { infoEl.textContent = msg; }
+        });
+        return;
+      }
       const jaCount = loadVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('ja')).length;
       const v = pickJapaneseVoice(p);
       infoEl.textContent = v
@@ -794,6 +1049,10 @@ Quy tắc bắt buộc:
       pointerId: null,
       isPressing: false,
       shadowMsgId: null,
+      starting: false,
+      cancelRequested: false,
+      pressStartedAt: 0,
+      sessionId: 0,
     };
 
     function getSupportedAudioMimeType() {
@@ -807,12 +1066,11 @@ Quy tắc bắt buộc:
       return '';
     }
 
-    function stopMicStream() {
-      if (recorderState.stream) {
-        try {
-          recorderState.stream.getTracks().forEach((t) => t.stop());
-        } catch {}
-        recorderState.stream = null;
+    function stopMicStream(streamToStop = null) {
+      const stream = streamToStop || recorderState.stream;
+      if (stream) {
+        try { stream.getTracks().forEach((t) => t.stop()); } catch {}
+        if (recorderState.stream === stream) recorderState.stream = null;
       }
     }
 
@@ -837,18 +1095,23 @@ Quy tắc bắt buộc:
     }
 
     async function startRecorderSession(initialMode, shadowMsgId = null) {
+      if (recorderState.starting || recorderState.mediaRecorder) return false;
+      recorderState.starting = true;
+      recorderState.cancelRequested = false;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        recorderState.starting = false;
         showStatus(null, 'Trình duyệt không hỗ trợ thu âm micro (cần HTTPS hoặc localhost).');
         return false;
       }
       if (typeof MediaRecorder === 'undefined') {
+        recorderState.starting = false;
         showStatus(null, 'Trình duyệt này không hỗ trợ MediaRecorder.');
         return false;
       }
 
       unlockSpeechSynthesis();
       state.speakingId = null;
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopCurrentSpeech();
       clearStatus();
 
       try {
@@ -860,10 +1123,19 @@ Quy tắc bắt buộc:
           },
         });
 
-        // Trường hợp người dùng đã nhả tay rất nhanh trong lúc chờ cấp quyền mic
-        if (initialMode === 'pending_main' && !recorderState.isPressing && recorderState.mode === null) {
-          // Vẫn cho vào chế độ locked để không mất thao tác chạm nhanh
-          initialMode = 'locked';
+        // Người dùng đã huỷ trong lúc chờ cấp quyền mic: tắt mic ngay, không thu lén.
+        if (recorderState.cancelRequested) {
+          stopMicStream(stream);
+          recorderState.starting = false;
+          recorderState.mode = null;
+          updateRecordingControlsUI();
+          return false;
+        }
+        // Nhả tay nhanh trong lúc chờ quyền mic = chạm để thu (locked).
+        // Giữ đủ lâu rồi mới được cấp quyền = nhấn giữ (holding).
+        if (initialMode === 'pending_main' && recorderState.mode === null) {
+          if (!recorderState.isPressing) initialMode = 'locked';
+          else if (Date.now() - recorderState.pressStartedAt >= 400) initialMode = 'holding';
         }
 
         const preferredMime = getSupportedAudioMimeType();
@@ -879,9 +1151,12 @@ Quy tắc bắt buộc:
         recorderState.cancelTriggered = false;
         recorderState.mode = initialMode;
         recorderState.shadowMsgId = shadowMsgId;
+        recorderState.sessionId += 1;
+        const mySessionId = recorderState.sessionId;
+        const myChunks = recorderState.chunks;
 
         mr.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recorderState.chunks.push(e.data);
+          if (e.data && e.data.size > 0) myChunks.push(e.data);
         };
 
         mr.start(250);
@@ -893,11 +1168,22 @@ Quy tắc bắt buộc:
           document.getElementById('lockedTimer').textContent = formatted;
           const shadowTimerEl = document.getElementById('shadowTimer');
           if (shadowTimerEl) shadowTimerEl.textContent = formatted;
+          if (elapsed >= MAX_RECORDING_MS && recorderState.sessionId === mySessionId) {
+            if (recorderState.mode === 'shadowing') {
+              state.shadowingStatus = 'checking';
+              renderMessagesOnly();
+            } else {
+              showStatus('Đủ 90 giây, đang gửi đoạn thu...');
+            }
+            finalizeRecorder(true);
+          }
         }, 250);
 
+        recorderState.starting = false;
         updateRecordingControlsUI();
         return true;
       } catch (err) {
+        recorderState.starting = false;
         stopMicStream();
         recorderState.mode = null;
         recorderState.isPressing = false;
@@ -918,6 +1204,9 @@ Quy tắc bắt buộc:
       const mimeType = recorderState.mimeType;
       const mode = recorderState.mode;
       const shadowMsgId = recorderState.shadowMsgId;
+      const myChunks = recorderState.chunks;
+      const myStream = recorderState.stream;
+      recorderState.chunks = [];
 
       recorderState.mode = null;
       recorderState.isPressing = false;
@@ -926,23 +1215,19 @@ Quy tắc bắt buộc:
       updateRecordingControlsUI();
 
       if (!mr) {
-        stopMicStream();
+        stopMicStream(myStream);
         return;
       }
 
       mr.onstop = async () => {
         // Bắt buộc dừng luồng mic ngay để iOS Safari trả audio về loa ngoài
-        stopMicStream();
+        stopMicStream(myStream);
 
-        if (!shouldProcess) {
-          recorderState.chunks = [];
-          return;
-        }
+        if (!shouldProcess) return;
 
         const durationMs = Date.now() - startedAt;
         const cleanMime = (mimeType || 'audio/mp4').split(';')[0].trim() || 'audio/mp4';
-        const blob = new Blob(recorderState.chunks, { type: cleanMime });
-        recorderState.chunks = [];
+        const blob = new Blob(myChunks, { type: cleanMime });
 
         if (durationMs < 600 || blob.size < 1200) {
           if (mode === 'shadowing') {
@@ -970,10 +1255,10 @@ Quy tắc bắt buộc:
         if (mr.state !== 'inactive') {
           mr.stop();
         } else {
-          stopMicStream();
+          stopMicStream(myStream);
         }
       } catch {
-        stopMicStream();
+        stopMicStream(myStream);
       }
     }
 
@@ -1008,7 +1293,7 @@ Quy tắc bắt buộc:
       const btn = document.getElementById('btnMainMic');
 
       btn.addEventListener('pointerdown', async (e) => {
-        if (state.loadingMessage || recorderState.mode || state.shadowingStatus) return;
+        if (state.loadingMessage || recorderState.mode || recorderState.starting || state.shadowingStatus) return;
         if (!state.apiKey) {
           showStatus(null, 'Vui lòng nhập Gemini API Key trong Cài đặt trước khi nói.');
           openSettings();
@@ -1022,6 +1307,7 @@ Quy tắc bắt buộc:
         e.preventDefault();
         toggleHintPopup(false);
         recorderState.isPressing = true;
+        recorderState.pressStartedAt = Date.now();
         recorderState.pointerStartX = e.clientX;
         recorderState.pointerId = e.pointerId;
         try { btn.setPointerCapture(e.pointerId); } catch {}
@@ -1088,6 +1374,7 @@ Quy tắc bắt buộc:
       btn.addEventListener('pointercancel', () => {
         recorderState.isPressing = false;
         clearTimeout(recorderState.holdThresholdTimer);
+        if (recorderState.starting) recorderState.cancelRequested = true;
         if (recorderState.mode === 'holding' || recorderState.mode === 'pending_main') {
           cancelMainRecording();
         }
@@ -1105,7 +1392,7 @@ Quy tắc bắt buộc:
         throw new Error('Chưa có Gemini API Key. Hãy mở Cài đặt để nhập key.');
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
       const buildPayload = (useThinkingConfig) => {
         const generationConfig = {
@@ -1127,22 +1414,37 @@ Quy tắc bắt buộc:
         };
       };
 
-      let res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload(true)),
-      });
+      const fetchGemini = async (payload) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+        try {
+          return await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('Gemini phản hồi quá lâu (hơn 45 giây). Đoạn thu vẫn được giữ, bạn bấm Thử lại nhé.');
+          }
+          throw new Error('Không kết nối được tới Gemini. Kiểm tra mạng rồi bấm Thử lại nhé.');
+        } finally {
+          clearTimeout(timer);
+        }
+      };
+
+      let res = await fetchGemini(buildPayload(true));
 
       // Fallback nếu model không hỗ trợ thinkingConfig
       if (res.status === 400) {
         const errData = await res.clone().json().catch(() => null);
         const msg = errData?.error?.message || '';
         if (msg.toLowerCase().includes('thinking')) {
-          res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildPayload(false)),
-          });
+          res = await fetchGemini(buildPayload(false));
         }
       }
 
@@ -1159,9 +1461,16 @@ Quy tắc bắt buộc:
       }
 
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const candidate = data?.candidates?.[0];
+      const text = (candidate?.content?.parts || [])
+        .map((part) => part?.text || '')
+        .join('')
+        .trim();
       if (!text) {
-        throw new Error('Gemini không trả về nội dung hợp lệ. Bạn thử lại nhé.');
+        const reason = candidate?.finishReason || data?.promptFeedback?.blockReason || '';
+        throw new Error(reason
+          ? `Gemini không trả lời được lượt này (${reason}). Bạn thử lại nhé.`
+          : 'Gemini không trả về nội dung hợp lệ. Bạn thử lại nhé.');
       }
 
       try {
@@ -1183,25 +1492,34 @@ Quy tắc bắt buộc:
       const topic = TOPICS.find((t) => t.id === topicId) || TOPICS[0];
       const persona = PERSONAS[state.session.persona];
 
-      state.session.topicId = topic.id;
-      state.session.topicLabel = `${topic.vi} (${topic.ja})`;
-      state.session.messages = [];
-      state.session.latestHints = [];
+      const previousSession = state.session;
+      state.session = {
+        persona: previousSession.persona,
+        topicId: topic.id,
+        topicLabel: `${topic.vi} (${topic.ja})`,
+        topicMission: topic.mission || null,
+        messages: [],
+        latestHints: [],
+      };
       state.hintOpen = false;
-      persistSession();
+      state.hintLevel = 1;
       renderAll();
 
       showStatus(`${persona.name} đang mở lời chủ đề "${topic.vi}"...`);
 
       try {
-        const promptText = `Hãy bắt đầu một cuộc trò chuyện mới với người học về chủ đề: "${topic.ja} (${topic.vi})".
+        const missionText = topic.mission
+          ? `\nĐây là roleplay đời sống: bạn đóng vai người đối diện trong tình huống. Nhiệm vụ của người học: ${topic.mission} Hãy dẫn dắt từng bước ngắn, mỗi lượt chỉ hỏi một ý để người học hoàn thành nhiệm vụ.`
+          : '';
+        const promptText = `Hãy bắt đầu một cuộc trò chuyện mới với người học về chủ đề: "${topic.ja} (${topic.vi})".${missionText}
 Yêu cầu:
 - reply_ja: Mở lời bằng 2–3 câu tiếng Nhật đúng tính cách của bạn + kết thúc bằng 1 câu hỏi mở nhẹ nhàng để người học dễ đáp lại ngay. Không kèm furigana/romaji.
+- reply_reading: Cách đọc hiragana của toàn bộ reply_ja.
 - reply_vi: Dịch nghĩa tiếng Việt tự nhiên, sát sắc thái câu nói của bạn.
-- next_hints: Đưa ra 2–3 khung câu gợi ý tiếng Nhật có chỗ trống (＿＿) kèm nghĩa tiếng Việt ngắn để người học trả lời câu hỏi bạn vừa đặt ra. Ví dụ: "最近は＿＿にハマってます — Dạo này mình đang mê ___".`;
+- next_hints: 2–3 gợi ý 3 nấc để trả lời câu hỏi bạn vừa đặt: idea_vi = gợi ý ý bằng tiếng Việt (không đưa câu mẫu), keywords_ja = 2–4 từ khoá tiếng Nhật, frame_ja = khung câu có chỗ trống (＿＿), frame_vi = nghĩa tiếng Việt ngắn của khung câu.`;
 
         const result = await callGemini({
-          systemInstruction: persona.systemPrompt,
+          systemInstruction: personaSystemPrompt(persona),
           contents: [{ role: 'user', parts: [{ text: promptText }] }],
           responseSchema: OPENING_SCHEMA,
           temperature: 0.85,
@@ -1212,6 +1530,7 @@ Yêu cầu:
           role: 'ai',
           persona: persona.id,
           reply_ja: result.reply_ja,
+          reply_reading: result.reply_reading || '',
           reply_vi: result.reply_vi,
           createdAt: Date.now(),
         };
@@ -1225,8 +1544,7 @@ Yêu cầu:
 
         speakJapanese(aiMsg.reply_ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
       } catch (err) {
-        state.session.topicId = null;
-        state.session.topicLabel = null;
+        state.session = previousSession;
         persistSession();
         renderAll();
         showStatus(null, err.message || 'Không thể bắt đầu chủ đề.');
@@ -1235,10 +1553,13 @@ Yêu cầu:
 
     function buildConversationContents(currentAudioBase64, currentMimeType) {
       const topicLabel = state.session.topicLabel || 'Nói chuyện tự do';
+      const missionNote = state.session.topicMission
+        ? ` Nhiệm vụ roleplay của người học: ${state.session.topicMission} Hãy dẫn dắt từng bước để hoàn thành nhiệm vụ, mỗi lượt một ý.`
+        : '';
       const contents = [
         {
           role: 'user',
-          parts: [{ text: `[Chủ đề hội thoại: ${topicLabel}] Hãy mở lời trước bằng tiếng Nhật.` }]
+          parts: [{ text: `[Chủ đề hội thoại: ${topicLabel}] Hãy mở lời trước bằng tiếng Nhật.${missionNote}` }]
         }
       ];
 
@@ -1258,14 +1579,17 @@ Yêu cầu:
    - audio_unclear = false
    - user_transcript: chép lại chính xác câu tiếng Nhật người dùng vừa nói (giữ nguyên từ/trợ từ thực tế người dùng nói để góp ý đúng).
    - reply_ja: phản hồi đúng persona (2–4 câu, có aizuchi, tuyệt đối không sửa lỗi trong lời đáp, kết thúc bằng 1 câu hỏi mở).
+   - reply_reading: cách đọc hiragana của toàn bộ reply_ja.
    - reply_vi: dịch nghĩa tiếng Việt tự nhiên sát sắc thái.
    - feedback:
+     + main_point_vi: MỘT điểm quan trọng nhất cần nhớ ở lượt này, tiếng Việt, tối đa 1 câu.
      + pronunciation_note: nhận xét độ rõ, trường âm, ngắt nghỉ bằng tiếng Việt ngắn gọn, khích lệ.
      + grammar_nuance: chỉ rõ chỗ sai trợ từ hoặc diễn đạt hơi cứng (hoặc khen nếu đã tự nhiên).
      + native_rewrite: viết lại đúng ý người dùng theo cách người Nhật (đúng level nhân vật) sẽ nói tự nhiên nhất.
+     + native_rewrite_reading: cách đọc hiragana của native_rewrite.
      + native_rewrite_vi: nghĩa tiếng Việt ngắn của câu native_rewrite.
      + rewrite_explanation: 1 câu tiếng Việt giải thích vì sao sửa vậy hay/tự nhiên hơn.
-   - next_hints: 2–3 khung câu gợi ý tiếng Nhật có chỗ trống (＿＿) kèm nghĩa Việt ngắn cho câu hỏi bạn vừa đặt ra.`;
+   - next_hints: 2–3 gợi ý 3 nấc cho câu hỏi bạn vừa đặt: idea_vi (gợi ý ý, không đưa câu mẫu), keywords_ja (2–4 từ khoá), frame_ja (khung câu có ＿＿), frame_vi (nghĩa Việt ngắn).`;
 
       contents.push({
         role: 'user',
@@ -1275,7 +1599,14 @@ Yêu cầu:
         ]
       });
 
-      return contents;
+      // Gộp các lượt cùng role liên tiếp để lịch sử luôn luân phiên user/model.
+      const merged = [];
+      for (const item of contents) {
+        const last = merged[merged.length - 1];
+        if (last && last.role === item.role) last.parts.push(...item.parts);
+        else merged.push({ role: item.role, parts: [...item.parts] });
+      }
+      return merged;
     }
 
     async function processMainTurnAudio(base64Audio, mimeType) {
@@ -1285,13 +1616,14 @@ Yêu cầu:
       try {
         const contents = buildConversationContents(base64Audio, mimeType);
         const result = await callGemini({
-          systemInstruction: persona.systemPrompt,
+          systemInstruction: personaSystemPrompt(persona),
           contents,
           responseSchema: MAIN_TURN_SCHEMA,
           temperature: 0.75,
         });
 
         if (result.audio_unclear) {
+          state.pendingRetry = null;
           clearStatus();
           showStatus(null, 'Chưa nghe rõ tiếng Nhật trong đoạn thu vừa rồi — bạn nói rõ hơn chút rồi thu lại nhé!');
           return;
@@ -1312,6 +1644,7 @@ Yêu cầu:
           role: 'ai',
           persona: persona.id,
           reply_ja: result.reply_ja,
+          reply_reading: result.reply_reading || '',
           reply_vi: result.reply_vi,
           createdAt: Date.now() + 1,
         };
@@ -1319,6 +1652,8 @@ Yêu cầu:
         state.session.messages.push(userMsg, aiMsg);
         state.session.latestHints = Array.isArray(result.next_hints) ? result.next_hints : [];
         state.hintOpen = false;
+        state.hintLevel = 1;
+        state.pendingRetry = null;
         persistSession();
         clearStatus();
         renderAll();
@@ -1326,7 +1661,23 @@ Yêu cầu:
 
         speakJapanese(aiMsg.reply_ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
       } catch (err) {
+        state.pendingRetry = { kind: 'main', msgId: null, base64Audio, mimeType };
         showStatus(null, err.message || 'Lỗi khi gửi âm thanh tới Gemini.');
+      }
+    }
+
+    async function retryPendingAudio() {
+      const pending = state.pendingRetry;
+      if (!pending || state.loadingMessage) return;
+      state.pendingRetry = null;
+      clearStatus();
+      if (pending.kind === 'shadowing' && pending.msgId) {
+        state.shadowingActiveMsgId = pending.msgId;
+        state.shadowingStatus = 'checking';
+        renderMessagesOnly();
+        await processShadowingAudio(pending.msgId, pending.base64Audio, pending.mimeType);
+      } else {
+        await processMainTurnAudio(pending.base64Audio, pending.mimeType);
       }
     }
 
@@ -1405,8 +1756,10 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
           heard_transcript: result.heard_transcript || '',
           tip_vi: result.tip_vi || '',
         };
+        state.pendingRetry = null;
         persistSession();
       } catch (err) {
+        state.pendingRetry = { kind: 'shadowing', msgId, base64Audio, mimeType };
         showStatus(null, err.message || 'Không chấm được bài shadowing.');
       } finally {
         state.shadowingActiveMsgId = null;
@@ -1429,8 +1782,8 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         if (!ok) return;
       }
 
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      state.session = { persona: targetId, topicId: null, topicLabel: null, messages: [], latestHints: [] };
+      stopCurrentSpeech();
+      state.session = { persona: targetId, topicId: null, topicLabel: null, topicMission: null, messages: [], latestHints: [] };
       state.revealedMap = {};
       state.expandedFeedbackMap = {};
       state.autoplayBlockedMap = {};
@@ -1449,9 +1802,10 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         );
         if (!ok) return;
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopCurrentSpeech();
       state.session.topicId = null;
       state.session.topicLabel = null;
+      state.session.topicMission = null;
       state.session.messages = [];
       state.session.latestHints = [];
       state.revealedMap = {};
@@ -1492,6 +1846,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         state.phrasebook.unshift({
           id: uid(),
           native_rewrite: fb.native_rewrite,
+          native_rewrite_reading: fb.native_rewrite_reading || '',
           native_rewrite_vi: fb.native_rewrite_vi || '',
           rewrite_explanation: fb.rewrite_explanation || '',
           persona: msg.persona || state.session.persona,
@@ -1517,6 +1872,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       } else {
         state.hintOpen = !state.hintOpen;
       }
+      if (state.hintOpen) state.hintLevel = 1;
       const popup = document.getElementById('hintPopup');
       if (state.hintOpen && state.session.latestHints.length > 0) {
         renderHintList();
@@ -1525,6 +1881,26 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         state.hintOpen = false;
         popup.classList.add('hidden');
       }
+    }
+
+    function setHintLevel(level) {
+      state.hintLevel = Math.max(1, Math.min(3, level));
+      renderHintList();
+    }
+
+    function normalizeHint(hint) {
+      if (hint && typeof hint === 'object') {
+        return {
+          idea_vi: hint.idea_vi || '',
+          keywords_ja: Array.isArray(hint.keywords_ja) ? hint.keywords_ja : [],
+          frame_ja: hint.frame_ja || '',
+          frame_vi: hint.frame_vi || '',
+        };
+      }
+      // Gợi ý dạng chuỗi của phiên bản cũ.
+      const raw = String(hint || '');
+      const parts = raw.split(/\s[—\-–]\s/);
+      return { idea_vi: parts[1] || '', keywords_ja: [], frame_ja: parts[0] || raw, frame_vi: parts[1] || '' };
     }
 
     function cycleSpeechRate() {
@@ -1539,8 +1915,11 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
     // Settings Modal
     function openSettings() {
       document.getElementById('inputApiKey').value = state.apiKey;
+      document.getElementById('inputDeepgramKey').value = state.deepgramKey;
       document.getElementById('inputModelId').value = state.model || DEFAULT_MODEL;
+      document.getElementById('inputLevel').value = state.settings.level || 'easy';
       document.getElementById('inputHideSub').checked = Boolean(state.settings.hideSubtitleDefault);
+      document.getElementById('inputShowReading').checked = state.settings.showReading !== false;
       state.settingsDraftSpeed = Number(state.settings.speechRate) || 1.0;
       updateSpeedButtonsUI();
       document.getElementById('ttsVoiceInfo').textContent = '';
@@ -1581,13 +1960,103 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
 
     function saveSettings() {
       state.apiKey = document.getElementById('inputApiKey').value.trim();
+      const newDeepgramKey = document.getElementById('inputDeepgramKey').value.trim();
+      if (newDeepgramKey !== state.deepgramKey) state.deepgramUnavailable = false;
+      state.deepgramKey = newDeepgramKey;
       state.model = document.getElementById('inputModelId').value.trim() || DEFAULT_MODEL;
       state.settings.speechRate = state.settingsDraftSpeed;
+      state.settings.level = document.getElementById('inputLevel').value || 'easy';
       state.settings.hideSubtitleDefault = document.getElementById('inputHideSub').checked;
+      state.settings.showReading = document.getElementById('inputShowReading').checked;
       persistSettings();
       closeSettings();
       clearStatus();
       renderAll();
+    }
+
+    function exportLearningData() {
+      const data = {
+        app: 'kaiwa-reflex',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: {
+          speechRate: state.settings.speechRate,
+          hideSubtitleDefault: state.settings.hideSubtitleDefault,
+          level: state.settings.level,
+          showReading: state.settings.showReading,
+        },
+        session: state.session,
+        phrasebook: state.phrasebook,
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'kaiwa-reflex-data.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function importLearningData(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data || data.app !== 'kaiwa-reflex') throw new Error('File không đúng định dạng Kaiwa Reflex.');
+        if (data.settings && typeof data.settings === 'object') {
+          state.settings = Object.assign({}, state.settings, {
+            speechRate: [0.75, 1, 1.15].includes(Number(data.settings.speechRate)) ? Number(data.settings.speechRate) : state.settings.speechRate,
+            hideSubtitleDefault: Boolean(data.settings.hideSubtitleDefault),
+            level: data.settings.level === 'challenge' ? 'challenge' : 'easy',
+            showReading: data.settings.showReading !== false,
+          });
+        }
+        if (data.session && Array.isArray(data.session.messages)) {
+          state.session = Object.assign(
+            { persona: 'shun', topicId: null, topicLabel: null, topicMission: null, messages: [], latestHints: [] },
+            data.session
+          );
+          if (!PERSONAS[state.session.persona]) state.session.persona = 'shun';
+          state.session.messages = state.session.messages
+            .filter((m) => m && (m.role === 'ai' || m.role === 'user'))
+            .slice(-MAX_SESSION_MESSAGES)
+            .map((m) => Object.assign({}, m, { id: uid() }));
+          if (!Array.isArray(state.session.latestHints)) state.session.latestHints = [];
+        }
+        if (Array.isArray(data.phrasebook)) {
+          state.phrasebook = data.phrasebook
+            .filter((x) => x && x.native_rewrite)
+            .slice(0, MAX_PHRASEBOOK_ITEMS)
+            .map((x) => Object.assign({}, x, { id: uid() }));
+        }
+        persistSettings();
+        persistSession();
+        persistPhrasebook();
+        closeSettings();
+        renderAll();
+        showStatus(null, 'Đã nhập dữ liệu học thành công.');
+      } catch (err) {
+        showStatus(null, err.message || 'Không đọc được file dữ liệu.');
+      }
+    }
+
+    async function deleteAllLocalData() {
+      const ok = await askConfirm(
+        'Xoá key và dữ liệu?',
+        'Toàn bộ API key, hội thoại, sổ tay và cài đặt lưu trên trình duyệt này sẽ bị xoá. Việc này không khôi phục được.'
+      );
+      if (!ok) return;
+      Object.values(STORAGE_KEYS).forEach(storageRemove);
+      state.apiKey = '';
+      state.deepgramKey = '';
+      state.deepgramUnavailable = false;
+      state.session = { persona: 'shun', topicId: null, topicLabel: null, topicMission: null, messages: [], latestHints: [] };
+      state.phrasebook = [];
+      state.pendingRetry = null;
+      closeSettings();
+      renderAll();
+      showStatus(null, 'Đã xoá toàn bộ key và dữ liệu trên trình duyệt này.');
     }
 
     // Phrasebook Drawer
@@ -1677,7 +2146,10 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         banner.innerHTML = `
           <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
             <span>⚠️ ${escapeHtml(state.errorMessage)}</span>
-            <button onclick="clearStatus()" class="text-rose-500 hover:text-rose-800 font-bold px-1">✕</button>
+            <span class="flex items-center gap-1 shrink-0">
+              ${state.pendingRetry ? '<button onclick="retryPendingAudio()" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Thử lại</button>' : ''}
+              <button onclick="clearStatus()" aria-label="Đóng thông báo" class="text-rose-500 hover:text-rose-800 font-bold px-1">✕</button>
+            </span>
           </div>`;
       } else {
         banner.classList.add('hidden');
@@ -1708,16 +2180,18 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
           </button>
         </div>` : '';
 
-      const topicCards = TOPICS.map((t) => `
+      const topicCard = (t) => `
         <button onclick="startTopicConversation('${t.id}')"
           class="text-left p-3.5 rounded-2xl bg-white border border-slate-200/80 hover:border-indigo-300 hover:shadow-md active:scale-[0.98] transition flex items-start gap-2.5 group">
           <span class="text-xl leading-none mt-0.5">${t.emoji}</span>
           <div class="min-w-0">
-            <div class="text-xs font-bold text-slate-900 group-hover:text-indigo-700 truncate">${escapeHtml(t.vi)}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(t.ja)}</div>
+            <div class="text-xs font-bold text-slate-900 group-hover:text-indigo-700">${escapeHtml(t.vi)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.ja)}</div>
+            ${t.mission ? `<div class="text-[10px] text-indigo-600 mt-1 leading-snug">🎯 ${escapeHtml(t.mission)}</div>` : ''}
           </div>
-        </button>
-      `).join('');
+        </button>`;
+      const lifeCards = TOPICS.filter((t) => t.category === 'life').map(topicCard).join('');
+      const talkCards = TOPICS.filter((t) => t.category !== 'life').map(topicCard).join('');
 
       container.innerHTML = `
         <div class="space-y-4 pt-1">
@@ -1740,14 +2214,13 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
             <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(persona.desc)}</p>
           </div>
 
-          <!-- Topics Grid -->
           <div>
-            <div class="flex items-center justify-between mb-2.5 px-1">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn chủ đề để AI mở lời trước</h2>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              ${topicCards}
-            </div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 px-1">Đời sống ở Nhật — roleplay có nhiệm vụ</h2>
+            <div class="grid grid-cols-2 gap-2.5">${lifeCards}</div>
+          </div>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 px-1">Trò chuyện tự nhiên</h2>
+            <div class="grid grid-cols-2 gap-2.5">${talkCards}</div>
           </div>
         </div>
       `;
@@ -1757,10 +2230,11 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       if (state.session.messages.length === 0) return;
       const container = document.getElementById('chatContainer');
       const topicPill = state.session.topicLabel ? `
-        <div class="flex justify-center">
+        <div class="flex flex-col items-center gap-1.5">
           <span class="px-3 py-1 rounded-full bg-slate-200/70 text-slate-600 text-[11px] font-semibold">
             Chủ đề: ${escapeHtml(state.session.topicLabel)}
           </span>
+          ${state.session.topicMission ? `<span class="px-3 py-1.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-700 text-[11px] font-medium text-center">🎯 Nhiệm vụ: ${escapeHtml(state.session.topicMission)}</span>` : ''}
         </div>` : '';
 
       const htmlMessages = state.session.messages.map((m) => {
@@ -1825,6 +2299,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
               <p class="text-[15px] leading-relaxed text-slate-900 font-medium ${showJa ? '' : 'blur-masked'}">
                 ${escapeHtml(msg.reply_ja)}
               </p>
+              ${showJa && state.settings.showReading !== false && msg.reply_reading ? `<p class="text-[11px] leading-relaxed text-slate-400 mt-0.5">${escapeHtml(msg.reply_reading)}</p>` : ''}
               ${showJa ? '' : `
                 <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-semibold">
                   👁️ Chạm để hiện chữ Nhật
@@ -1891,17 +2366,11 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
 
       const feedbackSection = expanded ? `
         <div class="mt-2 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3 text-left">
-          <!-- 1. Pronunciation -->
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-wide text-sky-700 mb-0.5">🎙️ Phát âm & ngữ điệu</div>
-            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.pronunciation_note)}</p>
-          </div>
-
-          <!-- 2. Grammar & Nuance -->
-          <div class="pt-2 border-t border-slate-100">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-0.5">✍️ Ngữ pháp / Độ tự nhiên</div>
-            <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.grammar_nuance)}</p>
-          </div>
+          ${fb.main_point_vi ? `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-amber-700 mb-0.5">⭐ Điểm chính lượt này</div>
+            <p class="text-xs font-semibold text-slate-800 leading-relaxed">${escapeHtml(fb.main_point_vi)}</p>
+          </div>` : ''}
 
           <!-- 3. Native Rewrite + Audio + Save + Shadowing -->
           <div class="pt-2 border-t border-slate-100">
@@ -1915,6 +2384,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
             </div>
             <div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200/70">
               <p class="text-sm font-semibold text-slate-900 leading-relaxed">${escapeHtml(fb.native_rewrite)}</p>
+              ${state.settings.showReading !== false && fb.native_rewrite_reading ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(fb.native_rewrite_reading)}</p>` : ''}
               ${fb.native_rewrite_vi ? `<p class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(fb.native_rewrite_vi)}</p>` : ''}
               <div class="flex flex-wrap items-center gap-1.5 mt-2">
                 <button onclick="speakJapanese(getMsgText('${msg.id}','rewrite'), state.settings.speechRate, '${msg.persona || state.session.persona}')"
@@ -1934,11 +2404,23 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
             </div>
           </div>
 
-          <!-- 4. Short explanation -->
-          <div class="pt-2 border-t border-slate-100">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">💡 Giải thích ngắn</div>
-            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(fb.rewrite_explanation)}</p>
-          </div>
+          <details class="pt-2 border-t border-slate-100">
+            <summary class="text-[11px] font-bold text-slate-500 cursor-pointer">Xem chi tiết phát âm, ngữ pháp & giải thích</summary>
+            <div class="space-y-3 mt-2">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wide text-sky-700 mb-0.5">🎙️ Phát âm & ngữ điệu</div>
+                <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.pronunciation_note)}</p>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wide text-violet-700 mb-0.5">✍️ Ngữ pháp / Độ tự nhiên</div>
+                <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(fb.grammar_nuance)}</p>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-0.5">💡 Giải thích ngắn</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(fb.rewrite_explanation)}</p>
+              </div>
+            </div>
+          </details>
         </div>` : '';
 
       return `
@@ -1961,22 +2443,55 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
 
     function renderHintList() {
       const list = document.getElementById('hintList');
-      const hints = state.session.latestHints || [];
+      const hints = (state.session.latestHints || []).map(normalizeHint);
       if (!hints.length) {
         list.innerHTML = `<p class="text-xs text-slate-500">Chưa có gợi ý cho lượt này.</p>`;
         return;
       }
+      const level = state.hintLevel || 1;
+      const levelBtn = (n, label) => `
+        <button onclick="setHintLevel(${n})" class="flex-1 py-1.5 rounded-lg text-[11px] font-bold transition ${level === n ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${label}</button>`;
 
-      list.innerHTML = hints.map((h, i) => `
-        <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 flex items-start justify-between gap-2">
-          <p class="text-xs text-slate-800 leading-relaxed font-medium">${escapeHtml(h)}</p>
-          <button onclick="speakJapanese(getHintJa(${i}), state.settings.speechRate, '${state.session.persona}')"
-            title="Nghe gợi ý"
-            class="shrink-0 p-1.5 rounded-lg bg-white border border-indigo-100 text-indigo-600 hover:bg-indigo-100 text-xs">
-            🔊
-          </button>
+      list.innerHTML = `
+        <div class="flex gap-1.5 mb-2">
+          ${levelBtn(1, 'Nấc 1 · Ý')}
+          ${levelBtn(2, 'Nấc 2 · Từ khoá')}
+          ${levelBtn(3, 'Nấc 3 · Khung câu')}
+        </div>
+        <p class="text-[11px] text-slate-500 mb-2">${level === 1 ? 'Chỉ gợi ý ý — thử tự nói trước đã.' : level === 2 ? 'Thêm từ khoá để tự ghép câu.' : 'Khung câu đầy đủ khi bí hẳn.'}</p>
+      ` + hints.map((h, i) => `
+        <div class="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1">
+          ${h.idea_vi ? `<p class="text-xs text-slate-800 leading-relaxed font-medium">💭 ${escapeHtml(h.idea_vi)}</p>` : ''}
+          ${level >= 2 && h.keywords_ja.length ? `<p class="text-xs text-indigo-700 font-semibold">${h.keywords_ja.map(escapeHtml).join(' · ')}</p>` : ''}
+          ${level >= 3 ? `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-xs text-slate-900 leading-relaxed font-semibold">${escapeHtml(h.frame_ja)}</p>
+                ${h.frame_vi ? `<p class="text-[11px] text-slate-500">${escapeHtml(h.frame_vi)}</p>` : ''}
+              </div>
+              <button onclick="speakJapanese(getHintJa(${i}), state.settings.speechRate, '${state.session.persona}')"
+                title="Nghe gợi ý" aria-label="Nghe gợi ý"
+                class="shrink-0 p-1.5 rounded-lg bg-white border border-indigo-100 text-indigo-600 hover:bg-indigo-100 text-xs">🔊</button>
+            </div>` : ''}
         </div>
       `).join('');
+    }
+
+    function shufflePhrasebook() {
+      const ids = state.phrasebook.map((item) => item.id);
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+      state.phrasebookOrder = ids;
+      renderPhrasebookList();
+    }
+
+    function togglePhraseMeaning() {
+      state.phrasebookHideMeaning = !state.phrasebookHideMeaning;
+      document.getElementById('btnTogglePhraseMeaning').textContent =
+        state.phrasebookHideMeaning ? 'Hiện nghĩa' : 'Ẩn nghĩa để tự nhớ';
+      renderPhrasebookList();
     }
 
     function renderPhrasebookList() {
@@ -1991,7 +2506,10 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
         return;
       }
 
-      list.innerHTML = state.phrasebook.map((item) => {
+      const ordered = state.phrasebookOrder
+        ? [...state.phrasebook].sort((a, b) => state.phrasebookOrder.indexOf(a.id) - state.phrasebookOrder.indexOf(b.id))
+        : state.phrasebook;
+      list.innerHTML = ordered.map((item) => {
         const p = PERSONAS[item.persona] || PERSONAS.shun;
         return `
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
@@ -2000,8 +2518,11 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
               <button onclick="deletePhrase('${item.id}')" class="text-[11px] font-semibold text-slate-400 hover:text-rose-600">Xóa</button>
             </div>
             <p class="text-sm font-bold text-slate-900 leading-relaxed">${escapeHtml(item.native_rewrite)}</p>
-            ${item.native_rewrite_vi ? `<p class="text-xs text-slate-600">${escapeHtml(item.native_rewrite_vi)}</p>` : ''}
-            ${item.rewrite_explanation ? `<p class="text-[11px] text-slate-500 italic">${escapeHtml(item.rewrite_explanation)}</p>` : ''}
+            ${state.settings.showReading !== false && item.native_rewrite_reading ? `<p class="text-[11px] text-slate-400">${escapeHtml(item.native_rewrite_reading)}</p>` : ''}
+            <div class="${state.phrasebookHideMeaning ? 'blur-masked' : ''}">
+              ${item.native_rewrite_vi ? `<p class="text-xs text-slate-600">${escapeHtml(item.native_rewrite_vi)}</p>` : ''}
+              ${item.rewrite_explanation ? `<p class="text-[11px] text-slate-500 italic">${escapeHtml(item.rewrite_explanation)}</p>` : ''}
+            </div>
             <div class="flex items-center gap-2 pt-1">
               <button onclick="speakPhrase('${item.id}', state.settings.speechRate)"
                 class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">
@@ -2026,11 +2547,8 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
     }
 
     function getHintJa(index) {
-      const raw = state.session.latestHints[index] || '';
-      // Lấy phần tiếng Nhật trước dấu gạch ngang hoặc ngoặc giải thích tiếng Việt
-      return raw
-        .split(/\s[—\-–]\s/)[0]
-        .replace(/\s*\([^)]*\)\s*$/, '')
+      const hint = normalizeHint(state.session.latestHints[index]);
+      return (hint.frame_ja || '')
         .replace(/[_＿]+/g, 'なに')
         .trim();
     }
@@ -2054,6 +2572,13 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       setupMainMicGestures();
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        closeSettings();
+        closePhrasebook();
+        toggleHintPopup(false);
+        if (state.confirmResolve) closeConfirm(false);
+      });
       renderAll();
       if (state.session.messages.length > 0) {
         scrollToBottom();
