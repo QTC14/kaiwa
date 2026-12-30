@@ -99,12 +99,12 @@
 
         <!-- Action Icons -->
         <div class="flex items-center gap-1.5">
-          <button onclick="handleNewChat()" title="Hội thoại mới" aria-label="Hội thoại mới"
-            class="p-2 rounded-xl text-slate-600 hover:bg-slate-100 active:scale-95 transition flex items-center gap-1 text-xs font-medium">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          <button onclick="handleNewChat()" title="Quay lại chọn chủ đề" aria-label="Quay lại chọn chủ đề"
+            class="px-2.5 py-2 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition flex items-center gap-1 text-xs font-semibold">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
-            <span class="hidden sm:inline">Mới</span>
+            <span>Chủ đề</span>
           </button>
 
           <button onclick="openPhrasebook()" title="Sổ tay câu hay" aria-label="Mở sổ tay câu hay"
@@ -271,6 +271,18 @@
             </select>
           </div>
 
+          <!-- Fast mode -->
+          <div class="flex items-center justify-between gap-3 py-2 px-3 rounded-2xl bg-indigo-50/60 border border-indigo-100">
+            <div>
+              <p class="text-xs font-bold text-slate-800">⚡ Chế độ Nhanh</p>
+              <p class="text-[11px] text-slate-500">AI trả lời và đọc ngay trước, phần chấm góp ý chạy nền và hiện sau vài giây.</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input id="inputFastMode" type="checkbox" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+            </label>
+          </div>
+
           <!-- Model ID -->
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1.5">Model Gemini</label>
@@ -350,7 +362,7 @@
             class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 active:scale-[0.99] transition">
             Lưu cài đặt
           </button>
-          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.0</p>
+          <p class="text-center text-[11px] text-slate-400">Kaiwa Reflex v2.3</p>
         </div>
       </div>
     </div>
@@ -518,6 +530,39 @@ Quy tắc bắt buộc:
       required: ['audio_unclear', 'user_transcript', 'reply_ja', 'reply_reading', 'reply_vi', 'feedback', 'next_hints']
     };
 
+    const FAST_REPLY_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        audio_unclear: { type: 'BOOLEAN' },
+        user_transcript: { type: 'STRING' },
+        reply_ja: { type: 'STRING' },
+        reply_reading: { type: 'STRING' },
+        reply_vi: { type: 'STRING' }
+      },
+      required: ['audio_unclear', 'user_transcript', 'reply_ja', 'reply_reading', 'reply_vi']
+    };
+
+    const FEEDBACK_ONLY_SCHEMA = {
+      type: 'OBJECT',
+      properties: {
+        feedback: {
+          type: 'OBJECT',
+          properties: {
+            main_point_vi: { type: 'STRING' },
+            pronunciation_note: { type: 'STRING' },
+            grammar_nuance: { type: 'STRING' },
+            native_rewrite: { type: 'STRING' },
+            native_rewrite_reading: { type: 'STRING' },
+            native_rewrite_vi: { type: 'STRING' },
+            rewrite_explanation: { type: 'STRING' }
+          },
+          required: ['main_point_vi', 'pronunciation_note', 'grammar_nuance', 'native_rewrite', 'native_rewrite_reading', 'native_rewrite_vi', 'rewrite_explanation']
+        },
+        next_hints: { type: 'ARRAY', items: HINT_SCHEMA }
+      },
+      required: ['feedback', 'next_hints']
+    };
+
     const SHADOWING_SCHEMA = {
       type: 'OBJECT',
       properties: {
@@ -571,7 +616,7 @@ Quy tắc bắt buộc:
         return saved;
       })(),
       settings: Object.assign(
-        { speechRate: 1.0, hideSubtitleDefault: true, level: 'easy', showReading: true },
+        { speechRate: 1.0, hideSubtitleDefault: true, level: 'easy', showReading: true, fastMode: true },
         safeJsonParse(storageGet(STORAGE_KEYS.SETTINGS), {})
       ),
       session: (() => {
@@ -1384,17 +1429,28 @@ Quy tắc bắt buộc:
     // =========================================================================
     // 6. GEMINI API INTEGRATION
     // =========================================================================
-    async function callGemini({ systemInstruction, contents, responseSchema, temperature = 0.75 }) {
+    // Nhớ model vừa chạy được trong phiên này để lượt sau thử nó trước,
+    // tránh đâm đầu vào model đang quá tải hết lượt này tới lượt khác.
+    let lastWorkingGeminiModel = null;
+
+    async function callGemini({ systemInstruction, contents, responseSchema, temperature = 0.75, timeoutMs = GEMINI_TIMEOUT_MS }) {
       const apiKey = (state.apiKey || '').trim();
-      const model = (state.model || DEFAULT_MODEL).trim();
+      const chosenModel = (state.model || DEFAULT_MODEL).trim();
 
       if (!apiKey) {
         throw new Error('Chưa có Gemini API Key. Hãy mở Cài đặt để nhập key.');
       }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      // Danh sách thử lần lượt: model chạy được gần nhất, model đã chọn,
+      // rồi model dự phòng còn lại trong cặp flash-lite/flash.
+      const backupModel = chosenModel.includes('flash-lite')
+        ? 'gemini-3.5-flash'
+        : 'gemini-3.5-flash-lite';
+      const modelQueue = [...new Set(
+        [lastWorkingGeminiModel, chosenModel, backupModel].filter(Boolean)
+      )];
 
-      const buildPayload = (useThinkingConfig) => {
+      const buildPayload = (model, useThinkingConfig) => {
         const generationConfig = {
           temperature,
           responseMimeType: 'application/json',
@@ -1414,9 +1470,10 @@ Quy tắc bắt buộc:
         };
       };
 
-      const fetchGemini = async (payload) => {
+      const fetchGemini = async (model, payload) => {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
         try {
           return await fetch(url, {
             method: 'POST',
@@ -1429,35 +1486,78 @@ Quy tắc bắt buộc:
           });
         } catch (err) {
           if (err && err.name === 'AbortError') {
-            throw new Error('Gemini phản hồi quá lâu (hơn 45 giây). Đoạn thu vẫn được giữ, bạn bấm Thử lại nhé.');
+            const e = new Error(`Gemini phản hồi quá lâu (hơn ${Math.round(timeoutMs / 1000)} giây). Đoạn thu vẫn được giữ, bạn bấm Thử lại nhé.`);
+            e.isTimeout = true;
+            throw e;
           }
-          throw new Error('Không kết nối được tới Gemini. Kiểm tra mạng rồi bấm Thử lại nhé.');
+          const e = new Error('Không kết nối được tới Gemini. Kiểm tra mạng rồi bấm Thử lại nhé.');
+          e.isNetwork = true;
+          throw e;
         } finally {
           clearTimeout(timer);
         }
       };
 
-      let res = await fetchGemini(buildPayload(true));
+      const isOverloaded = (status, msg) =>
+        [429, 500, 502, 503, 504].includes(status) ||
+        /high demand|overloaded|unavailable|try again later/i.test(msg || '');
 
-      // Fallback nếu model không hỗ trợ thinkingConfig
-      if (res.status === 400) {
-        const errData = await res.clone().json().catch(() => null);
-        const msg = errData?.error?.message || '';
-        if (msg.toLowerCase().includes('thinking')) {
-          res = await fetchGemini(buildPayload(false));
+      let res = null;
+      let lastOverloadMsg = '';
+
+      for (let i = 0; i < modelQueue.length; i++) {
+        const model = modelQueue[i];
+        try {
+          res = await fetchGemini(model, buildPayload(model, true));
+
+          // Fallback nếu model không hỗ trợ thinkingConfig
+          if (res.status === 400) {
+            const errData = await res.clone().json().catch(() => null);
+            const msg = errData?.error?.message || '';
+            if (msg.toLowerCase().includes('thinking')) {
+              res = await fetchGemini(model, buildPayload(model, false));
+            }
+          }
+        } catch (err) {
+          // Model treo quá lâu hoặc rớt mạng: đừng đứng chờ, chuyển model dự phòng ngay.
+          if ((err.isTimeout || err.isNetwork) && i < modelQueue.length - 1) {
+            if (lastWorkingGeminiModel === model) lastWorkingGeminiModel = null;
+            showStatus(`Model ${model} phản hồi quá lâu, đang chuyển sang model dự phòng…`);
+            continue;
+          }
+          throw err;
         }
-      }
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => null);
+        if (res.ok) {
+          lastWorkingGeminiModel = model;
+          break;
+        }
+
+        const errJson = await res.clone().json().catch(() => null);
         const rawMsg = errJson?.error?.message || `HTTP ${res.status}`;
+
+        if (isOverloaded(res.status, rawMsg)) {
+          // Model này đang quá tải/hết lượt: chờ một nhịp rồi tự chuyển model dự phòng.
+          lastOverloadMsg = rawMsg;
+          if (lastWorkingGeminiModel === model) lastWorkingGeminiModel = null;
+          if (i < modelQueue.length - 1) {
+            showStatus(`Model ${model} đang quá tải, đang chuyển sang model dự phòng…`);
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            continue;
+          }
+          throw new Error('Gemini đang quá tải ở cả hai model. Đoạn thu vẫn được giữ, bạn đợi 1–2 phút rồi bấm Thử lại nhé.');
+        }
+
         if (res.status === 400 || res.status === 401 || res.status === 403) {
           throw new Error(`API Key hoặc Model không hợp lệ (${rawMsg}). Vui lòng kiểm tra lại trong Cài đặt.`);
         }
-        if (res.status === 429) {
-          throw new Error('API Key đã chạm giới hạn lượt gọi (429 Quota). Hãy đợi chút rồi thử lại.');
-        }
         throw new Error(`Lỗi Gemini API: ${rawMsg}`);
+      }
+
+      if (!res || !res.ok) {
+        throw new Error(lastOverloadMsg
+          ? 'Gemini đang quá tải. Đoạn thu vẫn được giữ, bạn đợi 1–2 phút rồi bấm Thử lại nhé.'
+          : 'Gemini không phản hồi. Bạn bấm Thử lại nhé.');
       }
 
       const data = await res.json();
@@ -1551,7 +1651,7 @@ Yêu cầu:
       }
     }
 
-    function buildConversationContents(currentAudioBase64, currentMimeType) {
+    function buildConversationContents(currentAudioBase64, currentMimeType, mode = 'full', aiReplyJa = '') {
       const topicLabel = state.session.topicLabel || 'Nói chuyện tự do';
       const missionNote = state.session.topicMission
         ? ` Nhiệm vụ roleplay của người học: ${state.session.topicMission} Hãy dẫn dắt từng bước để hoàn thành nhiệm vụ, mỗi lượt một ý.`
@@ -1573,7 +1673,7 @@ Yêu cầu:
         }
       }
 
-      const turnInstruction = `Nghe kỹ file audio tiếng Nhật người dùng vừa nói để phản hồi và góp ý theo JSON Schema:
+      const fullInstruction = `Nghe kỹ file audio tiếng Nhật người dùng vừa nói để phản hồi và góp ý theo JSON Schema:
 1. Nếu audio chỉ có tạp âm, im lặng, hoặc hoàn toàn không nghe rõ tiếng Nhật: đặt audio_unclear = true, reply_ja hỏi nhẹ bằng tiếng Nhật bảo mình chưa nghe rõ và nhờ nói lại, user_transcript = "(Không nghe rõ)".
 2. Nếu nghe được:
    - audio_unclear = false
@@ -1590,6 +1690,25 @@ Yêu cầu:
      + native_rewrite_vi: nghĩa tiếng Việt ngắn của câu native_rewrite.
      + rewrite_explanation: 1 câu tiếng Việt giải thích vì sao sửa vậy hay/tự nhiên hơn.
    - next_hints: 2–3 gợi ý 3 nấc cho câu hỏi bạn vừa đặt: idea_vi (gợi ý ý, không đưa câu mẫu), keywords_ja (2–4 từ khoá), frame_ja (khung câu có ＿＿), frame_vi (nghĩa Việt ngắn).`;
+
+      const fastReplyInstruction = `Nghe file audio tiếng Nhật người dùng vừa nói và trả lời THẬT NHANH theo JSON Schema, chưa cần chấm lỗi:
+1. Nếu audio chỉ có tạp âm, im lặng, hoặc hoàn toàn không nghe rõ tiếng Nhật: đặt audio_unclear = true, reply_ja hỏi nhẹ bằng tiếng Nhật bảo mình chưa nghe rõ và nhờ nói lại, user_transcript = "(Không nghe rõ)".
+2. Nếu nghe được: audio_unclear = false; user_transcript chép lại chính xác câu người dùng nói; reply_ja phản hồi đúng persona thật gọn (1–3 câu ngắn, có aizuchi, không sửa lỗi trong lời đáp, kết thúc bằng 1 câu hỏi mở); reply_reading là cách đọc hiragana của reply_ja; reply_vi dịch nghĩa tiếng Việt ngắn gọn.`;
+
+      const feedbackInstruction = `Nghe lại file audio tiếng Nhật người dùng vừa nói để chấm góp ý theo JSON Schema (không cần trả lời hội thoại nữa). Câu AI vừa đáp là: 「${aiReplyJa}」
+- feedback:
+  + main_point_vi: MỘT điểm quan trọng nhất cần nhớ ở lượt này, tiếng Việt, tối đa 1 câu.
+  + pronunciation_note: nhận xét độ rõ, trường âm, ngắt nghỉ bằng tiếng Việt ngắn gọn, khích lệ.
+  + grammar_nuance: chỉ rõ chỗ sai trợ từ hoặc diễn đạt hơi cứng (hoặc khen nếu đã tự nhiên).
+  + native_rewrite: viết lại đúng ý người dùng theo cách người Nhật (đúng level nhân vật) sẽ nói tự nhiên nhất.
+  + native_rewrite_reading: cách đọc hiragana của native_rewrite.
+  + native_rewrite_vi: nghĩa tiếng Việt ngắn của câu native_rewrite.
+  + rewrite_explanation: 1 câu tiếng Việt giải thích vì sao sửa vậy hay/tự nhiên hơn.
+- next_hints: 2–3 gợi ý 3 nấc cho câu hỏi trong câu AI vừa đáp: idea_vi (gợi ý ý, không đưa câu mẫu), keywords_ja (2–4 từ khoá), frame_ja (khung câu có ＿＿), frame_vi (nghĩa Việt ngắn).`;
+
+      const turnInstruction = mode === 'reply' ? fastReplyInstruction
+        : mode === 'feedback' ? feedbackInstruction
+        : fullInstruction;
 
       contents.push({
         role: 'user',
@@ -1609,17 +1728,49 @@ Yêu cầu:
       return merged;
     }
 
+    // Chấm góp ý ở nền cho chế độ Nhanh: không chặn câu trả lời/đọc tiếng.
+    async function runBackgroundFeedback(userMsgId, base64Audio, mimeType, persona, aiReplyJa) {
+      try {
+        const result = await callGemini({
+          systemInstruction: personaSystemPrompt(persona),
+          contents: buildConversationContents(base64Audio, mimeType, 'feedback', aiReplyJa),
+          responseSchema: FEEDBACK_ONLY_SCHEMA,
+          temperature: 0.6,
+        });
+        const msg = state.session.messages.find((m) => m.id === userMsgId);
+        if (!msg) return;
+        msg.feedback = result.feedback;
+        msg.feedbackPending = false;
+        msg.feedbackError = false;
+        if (Array.isArray(result.next_hints) && result.next_hints.length > 0) {
+          state.session.latestHints = result.next_hints;
+        }
+        persistSession();
+        renderMessagesOnly();
+        updateBottomBarState();
+      } catch (err) {
+        const msg = state.session.messages.find((m) => m.id === userMsgId);
+        if (!msg) return;
+        msg.feedbackPending = false;
+        msg.feedbackError = true;
+        persistSession();
+        renderMessagesOnly();
+      }
+    }
+
     async function processMainTurnAudio(base64Audio, mimeType) {
       const persona = PERSONAS[state.session.persona];
-      showStatus('Đang nghe & phân tích...');
+      const fastMode = state.settings.fastMode !== false;
+      showStatus(fastMode ? 'Đang nghe...' : 'Đang nghe & phân tích...');
 
       try {
-        const contents = buildConversationContents(base64Audio, mimeType);
+        const contents = buildConversationContents(base64Audio, mimeType, fastMode ? 'reply' : 'full');
         const result = await callGemini({
           systemInstruction: personaSystemPrompt(persona),
           contents,
-          responseSchema: MAIN_TURN_SCHEMA,
+          responseSchema: fastMode ? FAST_REPLY_SCHEMA : MAIN_TURN_SCHEMA,
           temperature: 0.75,
+          timeoutMs: fastMode ? 25000 : GEMINI_TIMEOUT_MS,
         });
 
         if (result.audio_unclear) {
@@ -1634,7 +1785,9 @@ Yêu cầu:
           role: 'user',
           persona: persona.id,
           user_transcript: result.user_transcript,
-          feedback: result.feedback,
+          feedback: fastMode ? null : result.feedback,
+          feedbackPending: fastMode,
+          feedbackError: false,
           shadowing: null,
           createdAt: Date.now(),
         };
@@ -1650,7 +1803,12 @@ Yêu cầu:
         };
 
         state.session.messages.push(userMsg, aiMsg);
-        state.session.latestHints = Array.isArray(result.next_hints) ? result.next_hints : [];
+        if (!fastMode) {
+          state.session.latestHints = Array.isArray(result.next_hints) ? result.next_hints : [];
+        } else {
+          // Gợi ý cũ thuộc câu hỏi trước; xoá để tránh cứu nhầm, gợi ý mới về cùng góp ý nền.
+          state.session.latestHints = [];
+        }
         state.hintOpen = false;
         state.hintLevel = 1;
         state.pendingRetry = null;
@@ -1660,6 +1818,11 @@ Yêu cầu:
         scrollToBottom();
 
         speakJapanese(aiMsg.reply_ja, state.settings.speechRate, persona.id, { msgId: aiMsg.id, isAutoplay: true });
+
+        if (fastMode) {
+          // Không await: góp ý + gợi ý Cứu não về sau, hội thoại đi tiếp ngay.
+          runBackgroundFeedback(userMsg.id, base64Audio, mimeType, persona, aiMsg.reply_ja);
+        }
       } catch (err) {
         state.pendingRetry = { kind: 'main', msgId: null, base64Audio, mimeType };
         showStatus(null, err.message || 'Lỗi khi gửi âm thanh tới Gemini.');
@@ -1797,8 +1960,8 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       if (state.loadingMessage || recorderState.mode) return;
       if (state.session.messages.length > 0) {
         const ok = await askConfirm(
-          'Bắt đầu hội thoại mới?',
-          'Cuộc trò chuyện hiện tại sẽ được làm mới về màn hình chọn chủ đề. Các câu bạn đã bấm sao vẫn giữ trong Sổ tay.'
+          'Đổi chủ đề?',
+          'Cuộc trò chuyện hiện tại sẽ kết thúc và quay về màn hình chọn chủ đề. Các câu bạn đã bấm sao vẫn giữ trong Sổ tay.'
         );
         if (!ok) return;
       }
@@ -1920,6 +2083,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       document.getElementById('inputLevel').value = state.settings.level || 'easy';
       document.getElementById('inputHideSub').checked = Boolean(state.settings.hideSubtitleDefault);
       document.getElementById('inputShowReading').checked = state.settings.showReading !== false;
+      document.getElementById('inputFastMode').checked = state.settings.fastMode !== false;
       state.settingsDraftSpeed = Number(state.settings.speechRate) || 1.0;
       updateSpeedButtonsUI();
       document.getElementById('ttsVoiceInfo').textContent = '';
@@ -1968,6 +2132,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
       state.settings.level = document.getElementById('inputLevel').value || 'easy';
       state.settings.hideSubtitleDefault = document.getElementById('inputHideSub').checked;
       state.settings.showReading = document.getElementById('inputShowReading').checked;
+      state.settings.fastMode = document.getElementById('inputFastMode').checked;
       persistSettings();
       closeSettings();
       clearStatus();
@@ -1984,6 +2149,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
           hideSubtitleDefault: state.settings.hideSubtitleDefault,
           level: state.settings.level,
           showReading: state.settings.showReading,
+          fastMode: state.settings.fastMode !== false,
         },
         session: state.session,
         phrasebook: state.phrasebook,
@@ -2010,6 +2176,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
             hideSubtitleDefault: Boolean(data.settings.hideSubtitleDefault),
             level: data.settings.level === 'challenge' ? 'challenge' : 'easy',
             showReading: data.settings.showReading !== false,
+            fastMode: data.settings.fastMode !== false,
           });
         }
         if (data.session && Array.isArray(data.session.messages)) {
@@ -2364,7 +2531,19 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
           </div>`;
       }
 
-      const feedbackSection = expanded ? `
+      const feedbackSection = msg.feedbackPending ? `
+        <div class="mt-2 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm text-left">
+          <div class="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>Đang chấm góp ý ở nền, cứ nói tiếp nhé…</span>
+          </div>
+        </div>` : msg.feedbackError && !msg.feedback ? `
+        <div class="mt-2 bg-amber-50 rounded-2xl border border-amber-200 p-3 text-left text-xs text-amber-800">
+          Lượt này chưa chấm được góp ý (Gemini quá tải), nhưng hội thoại vẫn tiếp tục bình thường.
+        </div>` : expanded ? `
         <div class="mt-2 bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3 text-left">
           ${fb.main_point_vi ? `
           <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
@@ -2432,7 +2611,7 @@ Hãy nghe audio người học đọc lại câu này và chấm nhanh:
             <button onclick="toggleFeedbackCard('${msg.id}')"
               class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold border transition ${expanded ? 'bg-slate-200/80 border-slate-300 text-slate-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}">
               <span>${expanded ? '▾' : '▸'}</span>
-              <span>Xem góp ý & Cách nói tự nhiên</span>
+              <span>${msg.feedbackPending ? '⏳ Đang chấm góp ý…' : 'Xem góp ý & Cách nói tự nhiên'}</span>
               ${msg.shadowing?.passed ? '<span class="text-emerald-600">✓</span>' : ''}
             </button>
             <div class="w-full">${feedbackSection}</div>
